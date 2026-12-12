@@ -218,7 +218,11 @@ def run_once_per_day(marker="last_run.txt"):
 - Kab use karo: chhota glue workflow, non-technical team ko dikhana hai
 - Kab nahi: complex logic, testing, version control chahiye - code better
 
-## 10.11 Interview questions
+## 10.11 Interview points
+
+> INTERVIEW POINT: Trigger, job aur notify alag rakho - same job manual, cron ya HTTP se chal sake. Har job idempotent hona chahiye, warna rerun duplicate bana dega.
+
+> EXPERIENCE POINT: Ek job function report JSON banata hai; GitHub Actions cron aur manual dispatch se chalta hai, Cloud Scheduler wahi logic token-protected endpoint se trigger karta hai.
 
 Q1. Cron job fail ho jaye to?
 A. Retry with backoff, alert on repeated failure, log with run id, dead letter/manual rerun.

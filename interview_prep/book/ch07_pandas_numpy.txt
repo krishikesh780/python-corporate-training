@@ -201,7 +201,11 @@ def etl(path):
 
 > SAY THIS: "ETL ko main teen step mein todta hoon - extract, transform, load. Transform mein column clean, dedupe, type cast aur validation rakhta hoon, aur bad rows ko report karta hoon, silently drop nahi karta."
 
-## 7.12 Interview questions
+## 7.12 Interview points
+
+> INTERVIEW POINT: loc label based aur inclusive, iloc position based aur exclusive. groupby agg ek row deta hai, transform same shape. apply Python loop hai, vectorised operation fast.
+
+> EXPERIENCE POINT: Regression project mein queries.xlsx se SQL padha, DATE bind kiya, SQLite par chalaya aur old vs new compare karke Excel report likhi - manual checking ki jagah ek command.
 
 Q1. Series vs DataFrame?
 A. Series 1D labelled, DataFrame 2D collection of Series sharing index.

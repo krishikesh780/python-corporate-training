@@ -281,7 +281,11 @@ class CustomerManager:
 - I - chhoti specific interfaces, badi god-interface nahi
 - D - concrete class par depend mat karo, abstraction par karo
 
-## 5.11 Interview questions
+## 5.11 Interview points
+
+> INTERVIEW POINT: is-a -> inheritance, has-a -> composition. Composition default rakho. MRO method lookup order deta hai, super() usi MRO mein agla class call karta hai.
+
+> EXPERIENCE POINT: Insurance project mein Customer sirf data+validation rakha aur Manager ne CRUD kiya. Naya policy type add karne par sirf ek subclass likhna pada, Manager chhedna nahi pada.
 
 Q1. Class vs object?
 A. Class blueprint hai, object uska instance. Ek class se kai objects.

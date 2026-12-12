@@ -210,7 +210,11 @@ print([(a, b) for a in "ab" for b in "12"]) # nested
 - List comp list banata hai (memory), generator expression nahi
 - Do level se zyada nested comp mat likho, normal loop better hai
 
-## 2.11 Interview questions
+## 2.11 Interview points
+
+> INTERVIEW POINT: *args positional extras ka tuple, **kwargs keyword extras ka dict. Lambda chhote key function ke liye, decorator cross-cutting behaviour ke liye.
+
+> EXPERIENCE POINT: Validation function ko decorator banaya taaki har endpoint par try/except repeat na ho - ek jagah error handling, handler saaf.
 
 Q1. *args vs **kwargs?
 A. *args positional extras ka tuple, **kwargs keyword extras ka dict.

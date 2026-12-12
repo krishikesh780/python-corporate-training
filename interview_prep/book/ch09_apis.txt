@@ -241,7 +241,11 @@ gcloud run deploy chat-api --source . --region asia-south1 --allow-unauthenticat
 - Rate limit public endpoint par
 - Response mein internal error/stack trace mat bhejo
 
-## 9.13 Interview questions
+## 9.13 Interview points
+
+> INTERVIEW POINT: Pydantic body validate karta hai - galat input 422 par ruk jata hai, handler mein sirf valid data aata hai. async def sirf I/O ke liye, wrapper ke andar blocking call mat karo.
+
+> EXPERIENCE POINT: /chat endpoint FastAPI mein banaya - Pydantic body, timeout wala httpx client, aur /docs se tester bina Postman test karta hai.
 
 Q1. REST kya hai?
 A. HTTP methods + resource URLs ka convention - noun URLs, method se action, status code se result.

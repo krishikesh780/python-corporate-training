@@ -182,7 +182,11 @@ q = deque([1, 2])
 q.appendleft(0)                    # O(1) left insert
 ```
 
-## 3.11 Interview questions
+## 3.11 Interview points
+
+> INTERVIEW POINT: Membership baar baar check karni ho to set/dict use karo - list O(n), set/dict average O(1). Tuple immutable aur hashable hota hai.
+
+> EXPERIENCE POINT: Dedupe ke liye set use kiya lekin order gaya; list(dict.fromkeys()) se order aur uniqueness dono mile - report ka order important tha.
 
 Q1. list vs tuple?
 A. List mutable, tuple immutable aur hashable. Tuple dict key ban sakta hai, aur thoda fast/light hai.

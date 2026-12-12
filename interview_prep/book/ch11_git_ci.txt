@@ -126,7 +126,11 @@ python -m pytest -q
 - Test pass, CI green, phir merge
 - README mein setup steps - dusra banda 5 minute mein chala le
 
-## 11.9 Interview questions
+## 11.9 Interview points
+
+> INTERVIEW POINT: Secrets .env mein aur gitignored, CI mein repo secrets. fetch vs pull, merge vs rebase, reset vs revert - ye teen farq pooch lete hain.
+
+> EXPERIENCE POINT: Training repo mein .venv, .env aur generated _runs/ output gitignored rakha; PDF ke liye .gitattributes mein binary mark kiya taaki CRLF se corrupt na ho.
 
 Q1. git fetch vs git pull?
 A. fetch sirf remote changes laata hai, pull fetch + merge/rebase.

@@ -122,7 +122,11 @@ Sales LY = CALCULATE([Total Sales], SAMEPERIODLASTYEAR('Date'[Date]))
 - Secret Manager se key, code mein nahi
 - VPC/firewall - DB public internet par na ho
 
-## 12.9 Interview questions
+## 12.9 Interview points
+
+> INTERVIEW POINT: Transactional row kaam Cloud SQL, analytics BigQuery, file Cloud Storage. BigQuery cost = bytes scanned, isliye column select aur partition filter.
+
+> EXPERIENCE POINT: Daily CSV report BigQuery mein load karke ROW_NUMBER se dedupe kiya aur curated table MERGE se update ki - rerun karne par duplicate nahi banta.
 
 Q1. Cloud Run vs Functions?
 A. Run poora container (koi bhi language/framework), Functions ek function event par. Run zyada flexible.

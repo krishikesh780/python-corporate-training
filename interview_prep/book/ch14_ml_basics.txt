@@ -128,7 +128,11 @@ def predict():
 - joblib/pickle se model save, server par load
 - Input validation aur version (model_version) response mein
 
-## 14.8 Interview questions
+## 14.8 Interview points
+
+> INTERVIEW POINT: Train/test split se leakage bacho, imbalanced data mein accuracy jhoot bolti hai. Scaler train par fit, test par transform.
+
+> EXPERIENCE POINT: Ticket solver mein pehle most-common-class baseline liya, phir TF-IDF + MultinomialNB pipeline - improvement baseline ke against measure hua, claim se nahi.
 
 Q1. Supervised vs unsupervised?
 A. Supervised mein label hota hai (regression/classification), unsupervised mein nahi (clustering).

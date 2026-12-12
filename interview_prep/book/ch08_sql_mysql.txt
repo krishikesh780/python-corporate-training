@@ -236,7 +236,11 @@ except Exception:
 - Partition/filter add karo
 - Subquery ki jagah join ya CTE, aur bade table ko chhota pehle filter karo
 
-## 8.14 Interview questions
+## 8.14 Interview points
+
+> INTERVIEW POINT: Logical order FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT - isi wajah se aggregate condition WHERE mein nahi, HAVING mein. NULL ke liye IS NULL, COALESCE.
+
+> EXPERIENCE POINT: Duplicate latest claim nikalne ke liye ROW_NUMBER() OVER (PARTITION BY policy_no ORDER BY claim_date DESC) aur rn=1 filter use kiya - group by se ye kaam nahi hota.
 
 Q1. WHERE vs HAVING?
 A. WHERE rows par group se pehle, HAVING group ke baad aggregate par.

@@ -156,7 +156,11 @@ print("hello world".title())      # Hello World
 print(" ".join("a   b  c".split()))   # a b c
 ```
 
-## 4.8 Interview questions
+## 4.8 Interview points
+
+> INTERVIEW POINT: str Unicode text hai, bytes raw data - encode/decode se convert. Files mein encoding="utf-8" hamesha, warna Windows par Hindi/Arabic text par error.
+
+> EXPERIENCE POINT: CSV report mein customer name Arabic mein tha aur Windows par mojibake aa raha tha; utf-8 explicitly dene se fix hua, aur json.dump mein ensure_ascii=False.
 
 Q1. String immutable hai to usko modify kaise karte ho?
 A. Naya string banate ho - existing methods naya string return karte hain, in place change nahi hota.

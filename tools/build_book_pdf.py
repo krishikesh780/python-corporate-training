@@ -5,15 +5,15 @@ Usage (from repo root, venv active):
     python tools/build_book_pdf.py
     python tools/build_book_pdf.py --check
 
-Source format (kept deliberately tiny so files stay readable):
+Source format (deliberately tiny so chapter files stay readable):
     # Title          chapter  -> new page + index entry
     ## Title         section  -> index entry
     ### Title        sub-heading
     - text           bullet
       - text         sub-bullet
     ```...```        code block
-    > text           callout (SAY THIS / TRAP get their own colour)
-    | a | b |        table, first row = header, |---|---| separator optional
+    > LABEL: text    callout box (SAY THIS / TRAP / INTERVIEW POINT / EXPERIENCE POINT)
+    | a | b |        table, first row = header
     anything else    paragraph
 """
 
@@ -33,8 +33,10 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 from reportlab.platypus import (
     BaseDocTemplate,
+    Flowable,
     Frame,
     HRFlowable,
+    KeepTogether,
     NextPageTemplate,
     PageBreak,
     PageTemplate,
@@ -51,7 +53,7 @@ OUT_PDF = ROOT / "interview_prep" / "Python_Interview_Book.pdf"
 
 BOOK_TITLE = "The Python Interview Book"
 BOOK_SUBTITLE = "Corporate Training se Interview tak - Hinglish Preparation Guide"
-BOOK_TAGLINE = "Concepts | Code | Q&A | Project Stories | 7 Week Plan"
+BOOK_TAGLINE = "Concepts | Code | Interview Points | Experience | 7 Week Plan"
 
 # ---------------------------------------------------------------------------
 # text helpers
@@ -85,10 +87,10 @@ def inline(text: str) -> str:
     """Paragraph markup ke liye escape + `code` span."""
     text = ascii_safe(text).replace("&", "&amp;")
     text = text.replace("<", "&lt;").replace(">", "&gt;")
-    return re.sub(r"`([^`]+)`", r'<font name="Courier" size="8.5">\1</font>', text)
+    return re.sub(r"`([^`]+)`", r'<font name="Courier" size="8.6">\1</font>', text)
 
 
-CODE_FONT_SIZE = 8.2
+CODE_FONT_SIZE = 8.4
 
 
 def _code_width_limit() -> int:
@@ -102,8 +104,7 @@ def wrap_code_lines(lines: list[str], width: int | None = None) -> list[str]:
     limit = width or _code_width_limit()
     out: list[str] = []
     for raw in lines:
-        line = ascii_safe(raw.rstrip())
-        line = line.expandtabs(4)
+        line = ascii_safe(raw.rstrip()).expandtabs(4)
         while len(line) > limit:
             out.append(line[:limit])
             line = "    " + line[limit:]
@@ -157,8 +158,7 @@ def parse_file(path: Path) -> list[tuple[str, object]]:
                 i += 1
                 if _TABLE_SEP.match(row):
                     continue
-                cells = [c.strip() for c in row.strip("|").split("|")]
-                rows.append(cells)
+                rows.append([c.strip() for c in row.strip("|").split("|")])
             if rows:
                 blocks.append(("table", rows))
             continue
@@ -192,178 +192,149 @@ def book_files() -> list[Path]:
 # styles
 # ---------------------------------------------------------------------------
 
-INK = colors.HexColor("#1a1a1a")
-MUTED = colors.HexColor("#666666")
-ACCENT = colors.HexColor("#1f4e79")
-CODE_BG = colors.HexColor("#f4f5f7")
-CODE_LINE = colors.HexColor("#d8dbe0")
-SAY_BG = colors.HexColor("#e8f5e9")
-SAY_LINE = colors.HexColor("#2e7d32")
-TRAP_BG = colors.HexColor("#fdecea")
-TRAP_LINE = colors.HexColor("#c62828")
-NOTE_BG = colors.HexColor("#eef3f8")
-NOTE_LINE = colors.HexColor("#1f4e79")
+INK = colors.HexColor("#14181d")
+BODY_INK = colors.HexColor("#23282e")
+MUTED = colors.HexColor("#6b7280")
+ACCENT = colors.HexColor("#0f4c81")
+ACCENT_SOFT = colors.HexColor("#e8eff7")
+CODE_BG = colors.HexColor("#f5f6f8")
+CODE_LINE = colors.HexColor("#d5d9df")
+
+LABELS = {
+    "SAY THIS": ("#2e7d32", "#e9f6ea"),
+    "TRAP": ("#c62828", "#fdecea"),
+    "INTERVIEW POINT": ("#0f4c81", "#e8eff7"),
+    "EXPERIENCE POINT": ("#6a1b9a", "#f3e9f8"),
+    "NOTE": ("#455a64", "#eceff1"),
+}
 
 
 def make_styles() -> dict[str, ParagraphStyle]:
-    base = dict(fontName="Helvetica", fontSize=10.4, leading=15.4, textColor=INK)
+    body = dict(fontName="Helvetica", fontSize=10.4, leading=15.6, textColor=BODY_INK)
     return {
-        "body": ParagraphStyle("Body", alignment=TA_JUSTIFY, spaceAfter=5.5, **base),
+        "body": ParagraphStyle("Body", alignment=TA_JUSTIFY, spaceAfter=5.5, **body),
         "bullet": ParagraphStyle(
-            "Bullet",
-            alignment=TA_LEFT,
-            leftIndent=14,
-            bulletIndent=3,
-            spaceAfter=3,
-            **base,
+            "Bullet", alignment=TA_LEFT, leftIndent=15, bulletIndent=3,
+            spaceAfter=3.2, **body,
         ),
         "subbullet": ParagraphStyle(
-            "SubBullet",
-            alignment=TA_LEFT,
-            leftIndent=28,
-            bulletIndent=16,
-            fontSize=9.9,
-            leading=14.2,
-            spaceAfter=2.4,
-            textColor=colors.HexColor("#333333"),
-            fontName="Helvetica",
+            "SubBullet", alignment=TA_LEFT, leftIndent=29, bulletIndent=16,
+            fontSize=9.9, leading=14.2, spaceAfter=2.4,
+            textColor=colors.HexColor("#3a4048"), fontName="Helvetica",
         ),
         "h1": ParagraphStyle(
-            "H1",
-            fontName="Helvetica-Bold",
-            fontSize=19,
-            leading=23,
-            textColor=ACCENT,
-            spaceBefore=0,
-            spaceAfter=2,
+            "H1", fontName="Helvetica-Bold", fontSize=24, leading=27,
+            textColor=INK, spaceBefore=0, spaceAfter=3,
+        ),
+        "h1num": ParagraphStyle(
+            "H1Num", fontName="Helvetica-Bold", fontSize=9.2, leading=11,
+            textColor=ACCENT, spaceAfter=5,
+        ),
+        "h1kicker": ParagraphStyle(
+            "H1Kicker", fontName="Helvetica", fontSize=10, leading=12,
+            textColor=MUTED, spaceAfter=4,
         ),
         "h2": ParagraphStyle(
-            "H2",
-            fontName="Helvetica-Bold",
-            fontSize=13,
-            leading=16.5,
-            textColor=INK,
-            spaceBefore=14,
-            spaceAfter=5,
+            "H2", fontName="Helvetica-Bold", fontSize=12.6, leading=15.5,
+            textColor=ACCENT, spaceBefore=14, spaceAfter=5,
         ),
         "h3": ParagraphStyle(
-            "H3",
-            fontName="Helvetica-Bold",
-            fontSize=10.6,
-            leading=13.8,
-            textColor=colors.HexColor("#333333"),
-            spaceBefore=10,
-            spaceAfter=3,
+            "H3", fontName="Helvetica-Bold", fontSize=10.5, leading=13.5,
+            textColor=INK, spaceBefore=9, spaceAfter=3,
         ),
         "code": ParagraphStyle(
-            "Code",
-            fontName="Courier",
-            fontSize=8.2,
-            leading=10.5,
-            textColor=colors.HexColor("#111111"),
+            "Code", fontName="Courier", fontSize=CODE_FONT_SIZE, leading=10.9,
+            textColor=colors.HexColor("#101418"),
         ),
         "callout": ParagraphStyle(
-            "Callout",
-            fontName="Helvetica",
-            fontSize=9.6,
-            leading=13.6,
-            textColor=INK,
-            alignment=TA_LEFT,
+            "Callout", fontName="Helvetica", fontSize=9.7, leading=13.9,
+            textColor=BODY_INK, alignment=TA_LEFT,
+        ),
+        "label": ParagraphStyle(
+            "Label", fontName="Helvetica-Bold", fontSize=7.4, leading=9,
+            textColor=colors.white, alignment=TA_LEFT,
         ),
         "cell": ParagraphStyle(
-            "Cell", fontName="Helvetica", fontSize=8.8, leading=11.6, textColor=INK
+            "Cell", fontName="Helvetica", fontSize=8.9, leading=11.8, textColor=BODY_INK
         ),
         "cellhead": ParagraphStyle(
-            "CellHead",
-            fontName="Helvetica-Bold",
-            fontSize=8.8,
-            leading=11.6,
-            textColor=colors.HexColor("#1a1a1a"),
+            "CellHead", fontName="Helvetica-Bold", fontSize=8.9, leading=11.8,
+            textColor=INK,
         ),
         "toc_title": ParagraphStyle(
-            "TOCTitle",
-            fontName="Helvetica-Bold",
-            fontSize=22,
-            leading=26,
-            textColor=ACCENT,
-            spaceAfter=18,
+            "TOCTitle", fontName="Helvetica-Bold", fontSize=24, leading=28,
+            textColor=INK, spaceAfter=4,
+        ),
+        "toc_sub": ParagraphStyle(
+            "TOCSub", fontName="Helvetica", fontSize=9.4, leading=12,
+            textColor=MUTED, spaceAfter=16,
         ),
         "toc0": ParagraphStyle(
-            "TOC0",
-            fontName="Helvetica-Bold",
-            fontSize=10.6,
-            leading=15,
+            "TOC0", fontName="Helvetica-Bold", fontSize=9.9, leading=13.2,
             textColor=INK,
         ),
         "toc1": ParagraphStyle(
-            "TOC1",
-            fontName="Helvetica",
-            fontSize=9.4,
-            leading=13.4,
-            leftIndent=16,
-            textColor=colors.HexColor("#444444"),
+            "TOC1", fontName="Helvetica", fontSize=8.8, leading=11.9,
+            leftIndent=16, textColor=colors.HexColor("#4b5563"),
         ),
         "toc_page0": ParagraphStyle(
-            "TOCPage0",
-            fontName="Helvetica-Bold",
-            fontSize=10.4,
-            leading=15,
-            alignment=2,
-            textColor=INK,
+            "TOCPage0", fontName="Helvetica-Bold", fontSize=9.7, leading=13.2,
+            alignment=2, textColor=INK,
         ),
         "toc_page1": ParagraphStyle(
-            "TOCPage1",
-            fontName="Helvetica",
-            fontSize=9.4,
-            leading=13.4,
-            alignment=2,
-            textColor=colors.HexColor("#444444"),
+            "TOCPage1", fontName="Helvetica", fontSize=8.8, leading=11.9,
+            alignment=2, textColor=colors.HexColor("#4b5563"),
         ),
         "cover_title": ParagraphStyle(
-            "CoverTitle",
-            fontName="Helvetica-Bold",
-            fontSize=34,
-            leading=40,
-            alignment=TA_CENTER,
-            textColor=ACCENT,
+            "CoverTitle", fontName="Helvetica-Bold", fontSize=36, leading=42,
+            alignment=TA_CENTER, textColor=INK,
         ),
         "cover_sub": ParagraphStyle(
-            "CoverSub",
-            fontName="Helvetica",
-            fontSize=13.5,
-            leading=19,
-            alignment=TA_CENTER,
-            textColor=colors.HexColor("#333333"),
+            "CoverSub", fontName="Helvetica", fontSize=13.5, leading=19,
+            alignment=TA_CENTER, textColor=colors.HexColor("#374151"),
         ),
         "cover_small": ParagraphStyle(
-            "CoverSmall",
-            fontName="Helvetica",
-            fontSize=10,
-            leading=15,
-            alignment=TA_CENTER,
-            textColor=MUTED,
+            "CoverSmall", fontName="Helvetica", fontSize=9.6, leading=14.5,
+            alignment=TA_CENTER, textColor=MUTED,
         ),
     }
 
 
 # ---------------------------------------------------------------------------
-# flowable helpers
+# flowables
 # ---------------------------------------------------------------------------
 
 CONTENT_WIDTH = A4[0] - 4 * cm
 
 
-def code_block(lines: list[str], styles: dict) -> list:
-    wrapped = wrap_code_lines(lines)
-    chunk, out = [], []
-    for line in wrapped:
-        chunk.append(line)
-        if len(chunk) >= 26:
-            out.append(_code_table(chunk, styles))
-            chunk = []
-    if chunk:
-        out.append(_code_table(chunk, styles))
-    return out
+class ChapterRule(Flowable):
+    """Chapter opener: number kicker, title, accent rule."""
+
+    def __init__(self, number: str, title: str, styles: dict):
+        super().__init__()
+        self.number = number
+        self.styles = styles
+        self.para_num = Paragraph(number, styles["h1num"])
+        self.para_title = Paragraph(inline(title), styles["h1"])
+
+    def wrap(self, avail_width, avail_height):
+        self.width = avail_width
+        _, h_num = self.para_num.wrap(avail_width, avail_height)
+        _, h_title = self.para_title.wrap(avail_width, avail_height)
+        self.height = h_num + h_title + 16
+        return self.width, self.height
+
+    def draw(self):
+        canv = self.canv
+        y = self.height
+        y -= self.para_num.height
+        self.para_num.drawOn(canv, 0, y)
+        y -= self.para_title.height + 4
+        self.para_title.drawOn(canv, 0, y)
+        canv.setFillColor(ACCENT)
+        canv.rect(0, 2, 54, 2.6, stroke=0, fill=1)
+        canv.setFillColor(colors.HexColor("#d5dae1"))
+        canv.rect(54, 2, self.width - 54, 1.2, stroke=0, fill=1)
 
 
 def _code_table(chunk: list[str], styles: dict) -> Table:
@@ -373,7 +344,8 @@ def _code_table(chunk: list[str], styles: dict) -> Table:
         TableStyle(
             [
                 ("BACKGROUND", (0, 0), (-1, -1), CODE_BG),
-                ("BOX", (0, 0), (-1, -1), 0.5, CODE_LINE),
+                ("LINEBEFORE", (0, 0), (0, -1), 2.2, colors.HexColor("#c3ccd6")),
+                ("BOX", (0, 0), (-1, -1), 0.4, CODE_LINE),
                 ("LEFTPADDING", (0, 0), (-1, -1), 9),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 6),
                 ("TOPPADDING", (0, 0), (-1, -1), 6),
@@ -384,30 +356,80 @@ def _code_table(chunk: list[str], styles: dict) -> Table:
     return tbl
 
 
-def callout(text: str, styles: dict) -> Table:
-    upper = text.upper()
-    if upper.startswith("SAY THIS"):
-        bg, line = SAY_BG, SAY_LINE
-    elif upper.startswith("TRAP"):
-        bg, line = TRAP_BG, TRAP_LINE
-    else:
-        bg, line = NOTE_BG, NOTE_LINE
+def code_block(lines: list[str], styles: dict) -> list:
+    wrapped = wrap_code_lines(lines)
+    chunk, out = [], []
+    for line in wrapped:
+        chunk.append(line)
+        if len(chunk) >= 28:
+            out.append(_code_table(chunk, styles))
+            chunk = []
+    if chunk:
+        out.append(_code_table(chunk, styles))
+    return out
 
-    para = Paragraph(inline(text), styles["callout"])
-    tbl = Table([[para]], colWidths=[CONTENT_WIDTH])
-    tbl.setStyle(
+
+def split_label(text: str) -> tuple[str, str]:
+    for label in LABELS:
+        if text.upper().startswith(label):
+            rest = text[len(label):].lstrip()
+            rest = rest.lstrip(":-").strip()
+            return label, rest
+    return "NOTE", text
+
+
+def callout(text: str, styles: dict) -> Table:
+    label, body = split_label(text)
+    ink_hex, bg_hex = LABELS[label]
+    ink = colors.HexColor(ink_hex)
+
+    chip = Table(
+        [[Paragraph(label, styles["label"])]],
+        colWidths=[stringWidth(label, "Helvetica-Bold", 7.4) + 16],
+    )
+    chip.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, -1), bg),
-                ("LINEBEFORE", (0, 0), (0, -1), 2.4, line),
-                ("LEFTPADDING", (0, 0), (-1, -1), 10),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-                ("TOPPADDING", (0, 0), (-1, -1), 6),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ("BACKGROUND", (0, 0), (-1, -1), ink),
+                ("LEFTPADDING", (0, 0), (-1, -1), 7),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 3.4),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ]
         )
     )
-    return tbl
+
+    inner = Table(
+        [[chip, "", Paragraph(inline(body), styles["callout"])]],
+        colWidths=[chip._argW[0], 0.18 * cm, CONTENT_WIDTH - chip._argW[0] - 0.18 * cm - 20],
+    )
+    inner.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+            ]
+        )
+    )
+
+    box = Table([[inner]], colWidths=[CONTENT_WIDTH])
+    box.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor(bg_hex)),
+                ("LINEBEFORE", (0, 0), (0, -1), 2.6, ink),
+                ("LEFTPADDING", (0, 0), (-1, -1), 9),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 9),
+                ("TOPPADDING", (0, 0), (-1, -1), 7),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+            ]
+        )
+    )
+    return box
 
 
 def data_table(rows: list[list[str]], styles: dict) -> Table:
@@ -431,13 +453,15 @@ def data_table(rows: list[list[str]], styles: dict) -> Table:
     tbl.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e9edf2")),
-                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#c9cfd6")),
+                ("BACKGROUND", (0, 0), (-1, 0), ACCENT_SOFT),
+                ("LINEBELOW", (0, 0), (-1, 0), 0.8, colors.HexColor("#b9c7d6")),
+                ("INNERGRID", (0, 1), (-1, -1), 0.35, colors.HexColor("#dfe4ea")),
+                ("BOX", (0, 0), (-1, -1), 0.4, colors.HexColor("#c9d0d8")),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 5),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-                ("TOPPADDING", (0, 0), (-1, -1), 4),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ("LEFTPADDING", (0, 0), (-1, -1), 6),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+                ("TOPPADDING", (0, 0), (-1, -1), 4.4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4.4),
             ]
         )
     )
@@ -445,7 +469,7 @@ def data_table(rows: list[list[str]], styles: dict) -> Table:
 
 
 # ---------------------------------------------------------------------------
-# document template
+# document
 # ---------------------------------------------------------------------------
 
 
@@ -471,7 +495,7 @@ class NumberedCanvas(canvas.Canvas):
             return
         self.setFont("Helvetica", 8)
         self.setFillColor(MUTED)
-        self.drawCentredString(A4[0] / 2, 1.25 * cm, f"Page {self._pageNumber} of {total}")
+        self.drawCentredString(A4[0] / 2, 1.3 * cm, f"{self._pageNumber} / {total}")
         self.setFillColor(INK)
 
 
@@ -482,31 +506,36 @@ class BookDoc(BaseDocTemplate):
         self.toc_entries: list[tuple[int, str, int]] = []
 
     def afterFlowable(self, flowable):
+        if isinstance(flowable, ChapterRule):
+            self._chapter = flowable.para_title.getPlainText()
+            entry = (
+                self._chapter
+                if flowable.number.startswith("START")
+                else f"{flowable.number}  {self._chapter}"
+            )
+            self.toc_entries.append((0, entry, self.page))
+            return
         if not isinstance(flowable, Paragraph):
             return
-        name = flowable.style.name
-        if name == "H1":
-            self._chapter = flowable.getPlainText()
-            self.toc_entries.append((0, self._chapter, self.page))
-        elif name == "H2":
+        if flowable.style.name == "H2":
             self.toc_entries.append((1, flowable.getPlainText(), self.page))
-        elif name == "TOCTitle":
+        elif flowable.style.name == "TOCTitle":
             self._chapter = "Contents"
 
     def header(self, canv, doc=None):
         if canv.getPageNumber() == 1:
             return
         canv.saveState()
-        canv.setFont("Helvetica", 8)
+        canv.setFont("Helvetica", 7.8)
         canv.setFillColor(MUTED)
         label = self._chapter
-        if len(label) > 78:
-            label = label[:76] + "..."
-        canv.drawString(2 * cm, A4[1] - 1.45 * cm, label)
-        canv.drawRightString(A4[0] - 2 * cm, A4[1] - 1.45 * cm, BOOK_TITLE)
-        canv.setStrokeColor(colors.HexColor("#d0d4d9"))
+        if len(label) > 80:
+            label = label[:78] + "..."
+        canv.drawString(2 * cm, A4[1] - 1.42 * cm, label)
+        canv.drawRightString(A4[0] - 2 * cm, A4[1] - 1.42 * cm, BOOK_TITLE)
+        canv.setStrokeColor(colors.HexColor("#dde2e8"))
         canv.setLineWidth(0.5)
-        canv.line(2 * cm, A4[1] - 1.7 * cm, A4[0] - 2 * cm, A4[1] - 1.7 * cm)
+        canv.line(2 * cm, A4[1] - 1.66 * cm, A4[0] - 2 * cm, A4[1] - 1.66 * cm)
         canv.restoreState()
 
 
@@ -520,23 +549,20 @@ def toc_flowables(entries: list[tuple[int, str, int]], styles: dict) -> list:
         title_style = styles["toc0"] if level == 0 else styles["toc1"]
         page_style = styles["toc_page0"] if level == 0 else styles["toc_page1"]
         rows.append(
-            [
-                Paragraph(inline(text), title_style),
-                Paragraph(str(page), page_style),
-            ]
+            [Paragraph(inline(text), title_style), Paragraph(str(page), page_style)]
         )
         if level == 0:
             if idx:
-                cmds.append(("TOPPADDING", (0, idx), (-1, idx), 11))
+                cmds.append(("TOPPADDING", (0, idx), (-1, idx), 10))
             cmds.append(("BOTTOMPADDING", (0, idx), (-1, idx), 3))
             cmds.append(
-                ("LINEBELOW", (0, idx), (-1, idx), 0.5, colors.HexColor("#cfd6de"))
+                ("LINEBELOW", (0, idx), (-1, idx), 0.5, colors.HexColor("#dbe0e6"))
             )
         else:
-            cmds.append(("TOPPADDING", (0, idx), (-1, idx), 1))
-            cmds.append(("BOTTOMPADDING", (0, idx), (-1, idx), 1))
+            cmds.append(("TOPPADDING", (0, idx), (-1, idx), 1.2))
+            cmds.append(("BOTTOMPADDING", (0, idx), (-1, idx), 1.2))
 
-    tbl = Table(rows, colWidths=[CONTENT_WIDTH - 1.6 * cm, 1.6 * cm], repeatRows=0)
+    tbl = Table(rows, colWidths=[CONTENT_WIDTH - 1.5 * cm, 1.5 * cm])
     tbl.setStyle(
         TableStyle(
             [
@@ -550,20 +576,40 @@ def toc_flowables(entries: list[tuple[int, str, int]], styles: dict) -> list:
     return [tbl]
 
 
+def chapter_kicker(title: str) -> str:
+    """'Chapter 4 - Strings, Regex' ke liye number nikaal lo."""
+    m = re.match(r"^(Chapter\s+(\d+)|Appendix\s+([A-Z]))\b", title, re.I)
+    if not m:
+        return "START HERE"
+    if m.group(2):
+        return f"CHAPTER {m.group(2)}"
+    return f"APPENDIX {m.group(3)}"
+
+
+def chapter_body(title: str) -> str:
+    """Kicker label ke baad ka actual title (number hata ke)."""
+    return re.sub(
+        r"^(Chapter\s+\d+\s*[-\u2013]\s*|Appendix\s+[A-Z]\s*[-\u2013]\s*)",
+        "",
+        title,
+        flags=re.I,
+    ).strip()
+
+
 def build_story(styles: dict, entries: list[tuple[int, str, int]]) -> list:
     story: list = []
 
-    # cover
-    story.append(Spacer(1, 5.4 * cm))
+    # ---- cover
+    story.append(Spacer(1, 4.6 * cm))
     story.append(Paragraph(inline(BOOK_TITLE), styles["cover_title"]))
-    story.append(Spacer(1, 0.4 * cm))
+    story.append(Spacer(1, 0.42 * cm))
     story.append(
-        HRFlowable(width="52%", thickness=2, color=ACCENT, hAlign="CENTER", spaceAfter=16)
+        HRFlowable(width="46%", thickness=2.4, color=ACCENT, hAlign="CENTER", spaceAfter=18)
     )
     story.append(Paragraph(inline(BOOK_SUBTITLE), styles["cover_sub"]))
-    story.append(Spacer(1, 0.5 * cm))
+    story.append(Spacer(1, 0.55 * cm))
     story.append(Paragraph(inline(BOOK_TAGLINE), styles["cover_small"]))
-    story.append(Spacer(1, 4.2 * cm))
+    story.append(Spacer(1, 4.6 * cm))
     story.append(
         Paragraph(
             inline(
@@ -573,7 +619,7 @@ def build_story(styles: dict, entries: list[tuple[int, str, int]]) -> list:
             styles["cover_small"],
         )
     )
-    story.append(Spacer(1, 0.35 * cm))
+    story.append(Spacer(1, 0.3 * cm))
     story.append(
         Paragraph(
             inline(
@@ -584,26 +630,26 @@ def build_story(styles: dict, entries: list[tuple[int, str, int]]) -> list:
         )
     )
 
-    # index
+    # ---- contents
     story.append(NextPageTemplate("body"))
     story.append(PageBreak())
     story.append(Paragraph("Contents", styles["toc_title"]))
+    story.append(
+        Paragraph(
+            "Chapters, sections aur page numbers - index se seedha topic kholo.",
+            styles["toc_sub"],
+        )
+    )
     story.extend(toc_flowables(entries, styles))
 
-    # body
+    # ---- body
     for path in book_files():
         for kind, payload in parse_file(path):
             if kind == "h1":
+                title = str(payload)
                 story.append(PageBreak())
-                story.append(Paragraph(inline(str(payload)), styles["h1"]))
                 story.append(
-                    HRFlowable(
-                        width="100%",
-                        thickness=1.1,
-                        color=ACCENT,
-                        spaceBefore=2,
-                        spaceAfter=12,
-                    )
+                    ChapterRule(chapter_kicker(title), chapter_body(title), styles)
                 )
             elif kind == "h2":
                 story.append(Paragraph(inline(str(payload)), styles["h2"]))
@@ -622,38 +668,17 @@ def build_story(styles: dict, entries: list[tuple[int, str, int]]) -> list:
             elif kind == "code":
                 story.append(Spacer(1, 3))
                 story.extend(code_block(payload, styles))
-                story.append(Spacer(1, 7))
+                story.append(Spacer(1, 8))
             elif kind == "callout":
-                story.append(Spacer(1, 3))
-                story.append(callout(str(payload), styles))
-                story.append(Spacer(1, 7))
+                story.append(Spacer(1, 4))
+                story.append(KeepTogether([callout(str(payload), styles)]))
+                story.append(Spacer(1, 8))
             elif kind == "table":
-                story.append(Spacer(1, 3))
+                story.append(Spacer(1, 4))
                 story.append(data_table(payload, styles))
-                story.append(Spacer(1, 7))
+                story.append(Spacer(1, 8))
 
     return story
-
-
-def check_sources() -> int:
-    files = book_files()
-    if not files:
-        print(f"No source files found in {BOOK_DIR}")
-        return 1
-    total_blocks = 0
-    for path in files:
-        blocks = parse_file(path)
-        total_blocks += len(blocks)
-        kinds: dict[str, int] = {}
-        for kind, _ in blocks:
-            kinds[kind] = kinds.get(kind, 0) + 1
-        print(
-            f"{path.name:38s} blocks={len(blocks):4d} "
-            f"h1={kinds.get('h1', 0)} h2={kinds.get('h2', 0)} "
-            f"code={kinds.get('code', 0)} table={kinds.get('table', 0)}"
-        )
-    print(f"\n{len(files)} files, {total_blocks} blocks")
-    return 0
 
 
 def run_build(entries: list[tuple[int, str, int]], out_path: Path) -> list[tuple[int, str, int]]:
@@ -663,8 +688,8 @@ def run_build(entries: list[tuple[int, str, int]], out_path: Path) -> list[tuple
         pagesize=A4,
         leftMargin=2 * cm,
         rightMargin=2 * cm,
-        topMargin=2.35 * cm,
-        bottomMargin=2.0 * cm,
+        topMargin=2.3 * cm,
+        bottomMargin=1.95 * cm,
         title=BOOK_TITLE,
         author="Python Corporate Training",
         subject="Interview preparation (Hinglish)",
@@ -672,37 +697,45 @@ def run_build(entries: list[tuple[int, str, int]], out_path: Path) -> list[tuple
     )
 
     frame = Frame(
-        doc.leftMargin,
-        doc.bottomMargin,
-        doc.width,
-        doc.height,
-        id="body",
-        leftPadding=0,
-        rightPadding=0,
-        topPadding=0,
-        bottomPadding=0,
+        doc.leftMargin, doc.bottomMargin, doc.width, doc.height,
+        id="body", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0,
     )
-    cover_frame = Frame(
-        doc.leftMargin,
-        doc.bottomMargin,
-        doc.width,
-        doc.height,
-        id="cover",
-        leftPadding=0,
-        rightPadding=0,
-        topPadding=0,
-        bottomPadding=0,
-    )
-
     doc.addPageTemplates(
         [
-            PageTemplate(id="cover", frames=[cover_frame]),
+            PageTemplate(id="cover", frames=[frame]),
             PageTemplate(id="body", frames=[frame], onPageEnd=doc.header),
         ]
     )
 
     doc.build(build_story(styles, entries), canvasmaker=NumberedCanvas)
     return doc.toc_entries
+
+
+def check_sources() -> int:
+    files = book_files()
+    if not files:
+        print(f"No source files found in {BOOK_DIR}")
+        return 1
+    total_blocks = 0
+    labels: dict[str, int] = {}
+    for path in files:
+        blocks = parse_file(path)
+        total_blocks += len(blocks)
+        kinds: dict[str, int] = {}
+        for kind, payload in blocks:
+            kinds[kind] = kinds.get(kind, 0) + 1
+            if kind == "callout":
+                label, _ = split_label(str(payload))
+                labels[label] = labels.get(label, 0) + 1
+        print(
+            f"{path.name:38s} blocks={len(blocks):4d} "
+            f"h1={kinds.get('h1', 0)} h2={kinds.get('h2', 0)} "
+            f"code={kinds.get('code', 0)} table={kinds.get('table', 0)} "
+            f"box={kinds.get('callout', 0)}"
+        )
+    print(f"\n{len(files)} files, {total_blocks} blocks")
+    print("boxes:", ", ".join(f"{k}={v}" for k, v in sorted(labels.items())))
+    return 0
 
 
 def main(argv: list[str]) -> int:

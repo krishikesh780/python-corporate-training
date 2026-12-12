@@ -209,7 +209,11 @@ logging.error("db failed", exc_info=True)
 | file/line nahi | timestamp, level, module |
 | band nahi kar sakte | handler se file/console |
 
-## 6.9 Interview questions
+## 6.9 Interview points
+
+> INTERVIEW POINT: finally hamesha chalta hai (process kill chhod ke). with block close guarantee deta hai. Bare except bug chhupata hai, isliye specific exception + logging.
+
+> EXPERIENCE POINT: JSON CMS mein file missing hone par crash hota tha; try/except FileNotFoundError se empty list return ki, aur save atomic likha (temp file phir replace).
 
 Q1. finally kab nahi chalta?
 A. Process kill, os._exit, ya infinite loop mein. Normal exception/return mein bhi chalta hai.

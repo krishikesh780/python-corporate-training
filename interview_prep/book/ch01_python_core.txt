@@ -160,7 +160,11 @@ print(outer())
 
 > TRAP: global se modifications avoid karo. Interviewer poochta hai "global kyun bura hai?" - answer: hidden state, test karna mushkil, multi-thread mein race.
 
-## 1.8 Interview questions
+## 1.8 Interview points
+
+> INTERVIEW POINT: Python dynamically typed hai lekin strongly typed - implicit conversion nahi karta. Mutable list/dict/set, immutable int/str/tuple. Isi wajah se tuple dict key ban sakta hai.
+
+> EXPERIENCE POINT: Data cleaning script mein maine dict se lookup table banaya, list se dhoondhne par O(n) lagta tha; 50 hazaar rows par ye ek loop ka farq tha.
 
 Q1. Python interpreted hai ya compiled?
 A. Bytecode compile hota hai (.pyc) phir Python VM interpret karta hai. Practically interpreted bolte hain.

@@ -161,7 +161,11 @@ print(resp.text)
 - PII: log mein user data mat likho
 - Multilingual (Arabic/English): lang param, per-language system prompt, retrieval document ki language mein, dono direction test karo
 
-## 13.11 Interview questions
+## 13.11 Interview points
+
+> INTERVIEW POINT: Private aur badalte documents ke liye RAG, behaviour/format ke liye fine-tuning. Strict context prompt + "not found" path + citation se hallucination kam hota hai.
+
+> EXPERIENCE POINT: PDF chatbot mein chunk ~500 token with 50-100 overlap, top-k retrieve, aur system prompt "answer only from context" - document replace karte hi answer update ho jata hai.
 
 Q1. RAG kya hai, 30 second mein?
 A. Document chunk karke embed karte hain, question aane par similar chunk retrieve karke prompt mein dete hain, model sirf usi context se answer karta hai.
