@@ -55,6 +55,21 @@ def get_customer(cid: int):
 - Path param `{id}`, query `?limit=10`, body = Pydantic model
 - `/docs` par Swagger UI free - tester bina setup test karta hai
 
+```python
+class ChatOut(BaseModel):
+    reply: str
+
+@app.post("/chat", response_model=ChatOut)     # response bhi validate
+def chat(body: ChatIn):
+    return ChatOut(reply=f"[{body.lang}] Echo: {body.message}")
+
+@app.get("/health")                            # monitors/cron ke liye
+def health(): return {"status": "ok"}
+```
+
+- `response_model` output ko filter/validate karta hai - extra field leak nahi
+- `main:app` = file `main.py` ka object `app`; run: `uvicorn main:app --reload`
+
 ## 9.5 Pydantic validation
 
 ```python
@@ -99,6 +114,17 @@ def verify(x_api_key: str = Header(default="")):
 @app.post("/jobs/run")
 def run(_: None = Depends(verify)):
     return {"started": True}
+```
+
+```python
+# second style - header directly lena (cron/Cloud Scheduler)
+from fastapi import Header, HTTPException
+
+@app.post("/jobs/run")
+def run(x_scheduler_token: str | None = Header(None)):
+    if x_scheduler_token != os.getenv("SCHEDULER_SECRET"):
+        raise HTTPException(403, "invalid scheduler token")
+    return {"message": "job executed"}
 ```
 
 | Method | Kab |
@@ -165,7 +191,13 @@ gcloud run deploy chat-api --source . --region asia-south1
 - `/health` endpoint
 - Stack trace user ko kabhi nahi
 
-## 9.12 Interview points
+## 9.12 Repo files
+
+- `week6/project2_fastapi_chat/main.py` - `/health`, `/chat` with `ChatIn`/`ChatOut`, echo stub
+- `week6/project6_schedule_triggers/trigger_api.py` - `X-Scheduler-Token` header check + `run_job` reuse
+- `week5/project4/main.py` - CLI CRUD entry point (API se pehle wala step)
+
+## 9.13 Interview points
 
 > INTERVIEW POINT: Pydantic validation 422 free deta hai; async sirf I/O ke liye; 401 vs 403, path vs query vs body - ye teen farq pakka aate hain.
 

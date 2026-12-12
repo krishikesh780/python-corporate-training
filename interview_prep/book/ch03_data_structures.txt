@@ -21,6 +21,21 @@ f.remove("banana")      # value se
 last = f.pop()
 f.sort()                # in place
 new = sorted(f, reverse=True)
+del f[0]                # index se
+f[1:3] = ["fig", "grapes"]   # slice replace (length badal sakta hai)
+f.extend(["jamun"])     # in place merge
+f + ["kiwi"]            # naya list banta hai
+
+nums = [3, 1, 2, 2]
+nums.count(2), nums.index(2)   # 2, 2
+```
+
+```python
+for i in range(len(f)):          # index wala loop
+    print(i, f[i])
+for i, val in enumerate(f, 1):   # pythonic
+    print(i, val)
+for x in reversed(f): ...        # ulta
 ```
 
 ## 3.3 Tuple
@@ -32,6 +47,9 @@ def minmax(nums): return min(nums), max(nums)
 
 cells = {(0, 0): "start"}   # hashable -> key
 single = (5,)               # ek element = comma
+
+t = (6, 7, 8)
+lst = list(t); lst.append(9); t = tuple(lst)   # badalna ho to
 ```
 
 ## 3.4 Set
@@ -43,6 +61,8 @@ a & b     # {3}
 a - b     # {1,2}
 len(set(nums))              # unique count
 list(dict.fromkeys(nums))   # dedupe, order bacha
+s = {101, 101, 102}         # {101, 102}
+s.add(103); s.discard(102)  # discard = error nahi; remove = KeyError
 ```
 
 > TRAP: set se duplicates hatake order expect karna. Set unordered hai - order chahiye to `dict.fromkeys`.
@@ -57,6 +77,23 @@ for k, v in emp.items(): ...
 
 {"a": 1} | {"b": 2}         # merge 3.9+
 {**a, **b}                  # purana style
+```
+
+```python
+family = {"c1": {"name": "Emil", "year": 2004}}
+family["c1"]["year"]              # nested read
+emp.update({"city": "Pune"})      # bulk set
+old = emp.pop("salary")           # nikal ke de
+{k: v for k, v in emp.items() if isinstance(v, int)}   # filter
+dict(zip(names, scores))          # do list -> dict
+```
+
+```python
+matrix = [[1, 2, 3], [4, 5, 6]]
+flat = {f"r{i}c{j}": v
+        for i, row in enumerate(matrix)
+        for j, v in enumerate(row)}
+# {'r0c0': 1, 'r0c1': 2, ... 'r1c2': 6}
 ```
 
 ## 3.6 Complexity - bolne ke liye
@@ -89,7 +126,12 @@ Counter("banana").most_common(1)     # [('a', 3)]
 by_dept = defaultdict(list)
 ```
 
-## 3.9 Interview points
+## 3.9 Repo files
+
+- `week1/day4.py` - list/tuple/set/dict, comprehension, 2D matrix
+- `week1/day5.py` - list methods, sort vs sorted, nested dict, matrix -> flat dict, tuple <-> list
+
+## 3.10 Interview points
 
 > INTERVIEW POINT: membership baar baar check karni ho to set/dict - list O(n), set/dict average O(1); tuple immutable + hashable isliye dict key.
 

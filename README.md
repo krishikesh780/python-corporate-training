@@ -109,7 +109,7 @@ cd week4\day5\project3 && python main.py
 |------|---------|
 | [quick_revision/](quick_revision/README.md) | Runnable revision scripts |
 | [interview_prep/](interview_prep/README.txt) | **Short interview crib sheets** (plain `.txt`) |
-| [interview_prep/Python_Interview_Book.pdf](interview_prep/Python_Interview_Book.pdf) | **Book (51 pages)** — cover, index, 15 to-the-point chapters, 2 appendices |
+| [interview_prep/Python_Interview_Book.pdf](interview_prep/Python_Interview_Book.pdf) | **Book (63 pages)** — cover, index, 15 to-the-point chapters, 2 appendices |
 | [tools/build_book_pdf.py](tools/build_book_pdf.py) | Regenerate the book PDF from `interview_prep/book/*.txt` |
 | [exercises/](exercises/README.md) | Extra question banks |
 | [docs/](docs/README.md) | Study guide & full curriculum |

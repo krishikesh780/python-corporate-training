@@ -19,6 +19,20 @@ s[::2]          # Pto
 s.replace("a", "b")
 s.find("t")                 # -1 agar nahi mila
 s.startswith("Py"), s.isdigit()
+s.isalpha(), s.upper(), s.title()
+s.strip().split()           # spaces par split + trim
+"#".join(["a", "b"])        # a#b
+```
+
+> TRAP: string immutable hai - `s.strip()` original nahi badalta, return value use karo.
+
+```python
+# fixed-width parse (kaam ki cheez)
+user = "Rishikesh Kumar, krishikesh780@gmail.com, 9795298099"
+name  = user[0:15].strip()
+email = user[17:40]
+phone = user[42:]
+# better: name, email, phone = [p.strip() for p in user.split(",")]
 ```
 
 ## 4.3 f-string
@@ -53,7 +67,15 @@ re.fullmatch(r"[A-Za-z ]{3,}", name)         # validate
 
 m = re.search(r"(\w+)@(\w+)\.com", text)
 m.group(1)                                   # rishi
+
+re.findall(r"\d+", "call 98765 and 1234")    # ['98765', '1234']
+re.findall(r"[aeiou]", text, flags=re.I)     # case-insensitive
+re.match(r"phone", "My phone")               # None - start se nahi mila
+s.split("~")                                 # EDI segments
 ```
+
+Flags: `re.I` ignore case, `re.M` multi-line ^ $, `\b` word boundary.
+Raw string `r"\d+"` use karo warna `\d` escape warning deta hai.
 
 | Pattern | Matlab |
 |---|---|
@@ -86,7 +108,13 @@ s == s[::-1]                                        # palindrome
 Counter(text.split()).most_common(3)                # frequency
 ```
 
-## 4.8 Interview points
+## 4.8 Repo files
+
+- `week4/day5/project3/insurance/utils.py` - name change comparison, `.set_index(...).to_dict("index")`
+- `week3/day3.py` - EDI text `split("~")` parsing + write back
+- `week3/day2.py` - extension split `fname.rsplit(".", 1)[-1]`
+
+## 4.9 Interview points
 
 > INTERVIEW POINT: str Unicode text, bytes raw data - encode/decode; files mein utf-8 explicit; match vs fullmatch ka farq validation mein.
 

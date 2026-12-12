@@ -152,7 +152,51 @@ Path("last_run.txt").write_text(today)
 
 - Upsert ya run-date marker - rerun safe
 
-## 10.9 Interview points
+## 10.9 Job file ka dhaancha
+
+```python
+import json, os, sys, argparse
+from datetime import datetime, timezone
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent / "_runs"
+
+def write_report(status, detail=""):
+    OUT.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    path = OUT / f"job_{stamp}.json"
+    path.write_text(json.dumps({
+        "status": status, "utc": stamp, "detail": detail,
+        "trigger": os.getenv("GITHUB_EVENT_NAME", "local"),   # local / schedule / workflow_dispatch
+    }, indent=2), encoding="utf-8")
+    return path
+
+def main() -> int:
+    p = argparse.ArgumentParser()
+    p.add_argument("--notify", action="store_true")
+    args = p.parse_args()
+    report = write_report("success", "etl ok")
+    if args.notify:
+        import requests
+        requests.post(os.getenv("AUTOMATION_WEBHOOK_URL"), json=json.loads(
+            report.read_text(encoding="utf-8")), timeout=15)
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())     # exit code ci ko success/fail batata hai
+```
+
+- Job ek hi file mein - CLI se, Actions se ya HTTP handler se (`from run_job import write_report`) reuse
+- Report file = run ka proof, Actions `upload-artifact` se attach
+- `sys.exit(main())` - CI fail hona chahiye to non-zero return
+
+## 10.10 Repo files
+
+- `week6/project6_schedule_triggers/run_job.py` - `write_report`, `--notify`, webhook POST
+- `week6/project6_schedule_triggers/trigger_api.py` - Cloud Scheduler token endpoint
+- `.github/workflows/` - cron + `workflow_dispatch` + artifact upload
+
+## 10.11 Interview points
 
 > INTERVIEW POINT: same job ko manual, cron aur HTTP se chalana ho to trigger alag rakho; har job idempotent ho warna rerun duplicate bana dega.
 

@@ -41,6 +41,18 @@ def withdraw(bal, amt):
     return bal - amt
 ```
 
+```python
+class DatabaseError(Exception): pass
+
+try:
+    sqlite3.connect(path)
+except Exception as e:
+    raise DatabaseError(f"DB failed: {e}") from e   # original cause bacha
+```
+
+- `from e` se traceback chain rehti hai - debug aasan
+- `assert` sirf dev check; `python -O` mein off ho jata hai
+
 ## 6.4 Files
 
 ```python
@@ -89,6 +101,22 @@ p = base / "report.xlsx"
 p.exists(), p.suffix, p.stem
 
 HERE = Path(__file__).resolve().parent   # script-relative
+
+p.write_text("hi", encoding="utf-8")     # chhote file ke liye one-liner
+p.read_text(encoding="utf-8")
+```
+
+```python
+import os, shutil
+os.getcwd(), os.listdir("week3")
+os.path.join("data", "x.csv")            # cross-platform
+os.path.exists(p), os.path.getsize(p)
+
+for fname in os.listdir(folder):
+    ext = fname.rsplit(".", 1)[-1]       # "report.xlsx" -> "xlsx"
+    dest = Path(folder) / ext
+    dest.mkdir(exist_ok=True)
+    shutil.move(str(Path(folder) / fname), str(dest / fname))
 ```
 
 > TRAP: relative path hardcode karna. Script kisi bhi folder se chale - `Path(__file__).parent` base lo.
@@ -101,6 +129,15 @@ from week3.tax import gst
 
 if __name__ == "__main__":
     main()      # import par na chale
+```
+
+```python
+import sys
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent / "Project5"
+if str(ROOT) not in sys.path:      # folder-as-script pattern
+    sys.path.insert(0, str(ROOT))
+from regression.query_loader import load_queries
 ```
 
 ```bat
@@ -123,7 +160,31 @@ logging.info("job started")
 logging.exception("failed")     # traceback ke saath
 ```
 
-## 6.9 Interview points
+```python
+from pathlib import Path
+LOG_DIR = Path(__file__).resolve().parent / "_lab"
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+logging.basicConfig(
+    filename=LOG_DIR / "training.log",
+    level=logging.DEBUG,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    force=True,          # basicConfig dobara apply karne ke liye
+)
+logging.error("ValueError: %s", exc)     # lazy formatting
+```
+
+- Levels: DEBUG < INFO < WARNING < ERROR < CRITICAL
+- Corporate pattern: file handler + console handler, `force=True` warna dusri call ignore ho jati hai
+- `logging.exception` sirf except block ke andar
+
+## 6.9 Repo files
+
+- `week3/day1.py` - try/except/else/finally, raise, assert, logging file handler
+- `week3/day2.py` - os.getcwd/listdir/join, mkdir, extension se files organize
+- `week3/day3.py` - text + EDI (`~` delimiter) read/write, utf-8
+- `week5/Project5/regression/` - `QueryError`, `DatabaseError`, `raise ... from e` chaining
+
+## 6.10 Interview points
 
 > INTERVIEW POINT: finally hamesha chalta hai, `with` close guarantee deta hai, bare except bug chhupata hai - specific exception + logging.
 

@@ -33,6 +33,7 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 from reportlab.platypus import (
     BaseDocTemplate,
+    CondPageBreak,
     Flowable,
     Frame,
     HRFlowable,
@@ -236,11 +237,11 @@ def make_styles() -> dict[str, ParagraphStyle]:
         ),
         "h2": ParagraphStyle(
             "H2", fontName="Helvetica-Bold", fontSize=12.6, leading=15.5,
-            textColor=ACCENT, spaceBefore=14, spaceAfter=5,
+            textColor=ACCENT, spaceBefore=14, spaceAfter=5, keepWithNext=1,
         ),
         "h3": ParagraphStyle(
             "H3", fontName="Helvetica-Bold", fontSize=10.5, leading=13.5,
-            textColor=INK, spaceBefore=9, spaceAfter=3,
+            textColor=INK, spaceBefore=9, spaceAfter=3, keepWithNext=1,
         ),
         "code": ParagraphStyle(
             "Code", fontName="Courier", fontSize=CODE_FONT_SIZE, leading=10.9,
@@ -305,6 +306,34 @@ def make_styles() -> dict[str, ParagraphStyle]:
 # ---------------------------------------------------------------------------
 
 CONTENT_WIDTH = A4[0] - 4 * cm
+
+
+def render_block(kind: str, payload, styles: dict) -> list:
+    """Ek source block -> flowables (h1 alag se handle hota hai)."""
+    if kind == "h2":
+        return [
+            CondPageBreak(70),
+            Paragraph(inline(str(payload)), styles["h2"]),
+        ]
+    if kind == "h3":
+        return [Paragraph(inline(str(payload)), styles["h3"])]
+    if kind == "para":
+        return [Paragraph(inline(str(payload)), styles["body"])]
+    if kind == "bullet":
+        return [
+            Paragraph(inline(str(payload)), styles["bullet"], bulletText="\u2022")
+        ]
+    if kind == "subbullet":
+        return [
+            Paragraph(inline(str(payload)), styles["subbullet"], bulletText="-")
+        ]
+    if kind == "code":
+        return [Spacer(1, 3), *code_block(payload, styles), Spacer(1, 8)]
+    if kind == "callout":
+        return [Spacer(1, 4), KeepTogether([callout(str(payload), styles)]), Spacer(1, 8)]
+    if kind == "table":
+        return [Spacer(1, 4), data_table(payload, styles), Spacer(1, 8)]
+    return []
 
 
 class ChapterRule(Flowable):
@@ -506,6 +535,10 @@ class BookDoc(BaseDocTemplate):
         self.toc_entries: list[tuple[int, str, int]] = []
 
     def afterFlowable(self, flowable):
+        if isinstance(flowable, KeepTogether):
+            for inner in getattr(flowable, "_content", []):
+                self.afterFlowable(inner)
+            return
         if isinstance(flowable, ChapterRule):
             self._chapter = flowable.para_title.getPlainText()
             entry = (
@@ -650,40 +683,33 @@ def build_story(styles: dict, entries: list[tuple[int, str, int]]) -> list:
 
     # ---- body
     for path in book_files():
-        for kind, payload in parse_file(path):
+        blocks = parse_file(path)
+        rendered = [render_block(k, p, styles) for k, p in blocks]
+        i = 0
+        while i < len(rendered):
+            kind = blocks[i][0]
             if kind == "h1":
-                title = str(payload)
+                title = str(blocks[i][1])
                 trim_trailing_space(story)
                 story.append(PageBreak())
                 story.append(
                     ChapterRule(chapter_kicker(title), chapter_body(title), styles)
                 )
-            elif kind == "h2":
-                story.append(Paragraph(inline(str(payload)), styles["h2"]))
-            elif kind == "h3":
-                story.append(Paragraph(inline(str(payload)), styles["h3"]))
-            elif kind == "para":
-                story.append(Paragraph(inline(str(payload)), styles["body"]))
-            elif kind == "bullet":
-                story.append(
-                    Paragraph(inline(str(payload)), styles["bullet"], bulletText="\u2022")
-                )
-            elif kind == "subbullet":
-                story.append(
-                    Paragraph(inline(str(payload)), styles["subbullet"], bulletText="-")
-                )
-            elif kind == "code":
-                story.append(Spacer(1, 3))
-                story.extend(code_block(payload, styles))
-                story.append(Spacer(1, 8))
-            elif kind == "callout":
-                story.append(Spacer(1, 4))
-                story.append(KeepTogether([callout(str(payload), styles)]))
-                story.append(Spacer(1, 8))
-            elif kind == "table":
-                story.append(Spacer(1, 4))
-                story.append(data_table(payload, styles))
-                story.append(Spacer(1, 8))
+                i += 1
+                continue
+            group = rendered[i]
+            if kind == "h2":
+                need = 34.0
+                if i + 1 < len(rendered):
+                    try:
+                        h = sum(f.wrap(CONTENT_WIDTH, 1e6)[1] for f in rendered[i + 1])
+                        cap = 135.0 if blocks[i + 1][0] == "code" else 96.0
+                        need += min(h, cap)
+                    except Exception:
+                        pass
+                story.append(CondPageBreak(need))
+            story.extend(group)
+            i += 1
 
     return story
 

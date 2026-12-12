@@ -12,7 +12,25 @@ print(type(5), type("5"))
 print(int("5") + 5)   # 10
 ```
 
-## 1.2 Types aur mutability
+## 1.2 Naming aur casting
+
+- snake_case for variable/function, PascalCase for class, UPPER for constant
+- Start letter ya `_` se, digit se nahi; space aur hyphen illegal
+- `_x` private convention, `__x` name mangling
+
+```python
+user_count = 10        # valid
+_private = 20          # valid
+2nd_place = 1          # SyntaxError
+user-name = "a"        # hyphen = minus
+
+int("5"), float("2.5"), str(42), bool(0)   # False
+int("abc")                                 # ValueError
+```
+
+> TRAP: `bool("False")` True hota hai - non-empty string. Comparison se check karo, `bool()` se nahi.
+
+## 1.3 Types aur mutability
 
 | Mutable | Immutable |
 |---|---|
@@ -34,7 +52,7 @@ t = s + "!"          # naya string, s wahi
 
 > TRAP: mutable default argument. `def f(x, items=[])` - wahi list har call mein. Fix: `items=None`, phir `items = items or []`.
 
-## 1.3 Operators
+## 1.4 Operators aur precedence
 
 ```python
 7 / 2     # 3.5  true division
@@ -44,10 +62,12 @@ t = s + "!"          # naya string, s wahi
 0 < n < 10          # chained
 ```
 
+- Precedence: `**` -> `* / // %` -> `+ -` -> comparison -> `not` -> `and` -> `or`
+- Confusion ho to bracket lagao: `100 + 5 * 3` = 115, `(100 + 5) * 3` = 315
 - Falsy: 0, 0.0, "", [], {}, set(), None, False
 - `and`/`or` short-circuit - pehla decisive value par ruk jata hai
 
-## 1.4 == vs is
+## 1.5 == vs is
 
 ```python
 a, b = [1, 2], [1, 2]
@@ -58,7 +78,7 @@ x is None   # None ke liye is
 
 > TRAP: chhote int/string cache ki wajah se `is` kabhi True deta hai. Value compare ke liye `==` hi use karo.
 
-## 1.5 Input / output
+## 1.6 Input / output
 
 ```python
 name = input("Naam: ")      # always str
@@ -67,7 +87,10 @@ print(f"{name} - {age}", sep=" | ", end="\n")
 print(f"{0.256:.1%}")       # 25.6%
 ```
 
-## 1.6 Comprehension, generator
+- `input()` par `.isdigit()` check karke cast karo, warna ValueError
+- Ek line mein multiple values: `a, b = 1, 2`, swap: `a, b = b, a`
+
+## 1.7 Comprehension, generator
 
 ```python
 nums = range(1, 6)
@@ -77,9 +100,9 @@ g = (x * x for x in nums)           # generator - lazy, ek pass
 ```
 
 - Generator memory constant, bade file/stream ke liye
-- List chahiye to list comp, warna generator expression
+- `sum(x * x for x in nums)` - parentheses ke saath direct pass
 
-## 1.7 Scope
+## 1.8 Scope
 
 ```python
 count = 0
@@ -91,7 +114,15 @@ def bump():
 - Order: local -> enclosing -> global -> builtin
 - `global` hidden state banata hai - test mushkil, thread risk
 
-## 1.8 Interview points
+## 1.9 Repo files
+
+- `week1/day1.py` - print, naming, casting, operators, even/odd
+- `week1/day2.py` - if/for/while, break/continue, order total, precedence
+- `week1/day5.py` - enumerate, sort, nested dict, matrix flatten
+
+Run: `python week1/day1.py`
+
+## 1.10 Interview points
 
 > INTERVIEW POINT: dynamically typed lekin strongly typed; mutable list/dict/set, immutable int/str/tuple - isliye tuple dict key ban sakta hai.
 

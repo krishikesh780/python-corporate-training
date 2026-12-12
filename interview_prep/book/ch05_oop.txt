@@ -39,7 +39,25 @@ class Account:
         if amt <= 0:
             raise ValueError("amount must be positive")
         self.__bal += amt
+
+    def get_balance(self):        # getter method style bhi chalta hai
+        return self.__bal
 ```
+
+```python
+from abc import ABC, abstractmethod
+
+class Vehicle(ABC):
+    @abstractmethod
+    def start(self): ...
+
+class Car(Vehicle):
+    def start(self): print("Car started")
+
+Vehicle()    # TypeError - abstract instantiate nahi hota
+```
+
+- `__bal` andar se `_Account__bal` ban jata hai - security nahi, sirf convention
 
 ## 5.3 Inheritance aur MRO
 
@@ -57,6 +75,29 @@ class Employee(Person):
 - MRO: `D -> B -> C -> A -> object`
 - Diamond problem C3 linearisation se resolve hota hai
 - Multiple inheritance sirf interfaces/ABC ke liye
+
+```python
+class Teacher:
+    def teach(self): print("teach")
+class Coach:
+    def train(self): print("train")
+
+class SportsTeacher(Teacher, Coach):   # dono method mil gaye
+    pass
+
+print(SportsTeacher.mro())             # lookup order
+```
+
+```python
+class Employee:
+    company = "Infosys"
+    def __init__(self, name): self.name = name
+
+    @classmethod
+    def rename(cls, new):  cls.company = new      # class badla
+    @staticmethod
+    def policy():          print("quality first")
+```
 
 ## 5.4 Method types
 
@@ -126,7 +167,16 @@ class CustomerManager:
 
 > SAY THIS: "Customer mein sirf data aur validation rakha, Manager mein CRUD - encapsulation plus composition. ABC se base policy banayi taaki har policy premium() implement kare."
 
-## 5.8 Interview points
+> TRAP: `if new_premium:` se update karna - 0 ya None falsy hai to update chhup jayega. `if new_premium is not None:` likho.
+
+## 5.8 Repo files
+
+- `week4/day1.py` - class/self, class vs instance attr, inheritance + super, polymorphism
+- `week4/day2.py` - encapsulation, ABC, MRO, classmethod/staticmethod
+- `week4/day5/project3/insurance/` - `customer.py`, `manager.py`, `exceptions.py`, `utils.py`
+- `week5/project4/insurance/` - same design, JSON persistence
+
+## 5.9 Interview points
 
 > INTERVIEW POINT: is-a inheritance, has-a composition - composition default; MRO method lookup order deta hai aur super() usi order mein agla class call karta hai.
 

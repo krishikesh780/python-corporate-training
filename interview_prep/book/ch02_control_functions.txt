@@ -55,6 +55,16 @@ def register(name, *, email=None):   # keyword-only
 
 - Order: `def f(a, b=1, *args, **kwargs)`
 - Unpack call: `total(*[1,2,3])`, `profile(**{"city": "Surat"})`
+- `*args` ke saath type hint: `def total(*nums: int) -> int: return sum(nums)`
+- Multiple return ek tuple hi hai: `return a, b, a + b` -> unpack karo
+
+```python
+def apply(func, value):      # function bhi ek object hai
+    return func(value)
+
+apply(len, "python")                 # 6
+apply(lambda x: x + 100, 50)         # 150
+```
 
 ## 2.5 lambda, map, filter
 
@@ -67,6 +77,18 @@ sorted(people, key=lambda p: p["age"])       # sabse common use
 
 - map = transform all, filter = condition pass wale
 - Python 3 mein iterator return - list() chahiye
+
+```python
+from functools import reduce
+reduce(lambda a, b: a + b, [1, 2, 3, 4])       # 10
+reduce(lambda a, b: a * b, [1, 2, 3, 4])       # 24
+reduce(lambda a, b: a + b, [1, 2, 3], 10)      # init ke saath 16
+
+dict(zip(names, scores))                        # do list -> dict
+```
+
+- `zip` sabse chhoti list par ruk jata hai
+- Loop se pehle: comprehension hi kaafi hoti hai, map/filter tab jab function already ready ho
 
 ## 2.6 Closure aur decorator
 
@@ -89,7 +111,13 @@ def timer(fn):
 - Decorator = function wrap, extra behaviour (log, timing, retry, auth)
 - `functools.wraps` lagao - naam/docstring bacha rahe
 
-## 2.7 Interview points
+## 2.7 Repo files
+
+- `week2/day1.py` - scope, defaults, `*args`/`**kwargs`, function as argument
+- `week2/day2.py` - lambda, map, filter, reduce, zip, payroll example
+- `week2/mymodule.py` - import ka simple example
+
+## 2.8 Interview points
 
 > INTERVIEW POINT: *args tuple, **kwargs dict; lambda chhote key ke liye; decorator cross-cutting behaviour ke liye - business logic chhede bina.
 

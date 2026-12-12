@@ -111,6 +111,19 @@ con.commit(); con.close()
 pd.read_sql_query("SELECT * FROM customers", con)   # pandas
 ```
 
+```python
+con = sqlite3.connect(":memory:")          # test ke liye - koi file nahi
+con.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT)")
+con.executemany("INSERT INTO items VALUES (?, ?)", [(1, "pen"), (2, "book")])
+con.commit()
+
+with sqlite3.connect("sample.db") as con:  # commit/rollback auto
+    con.execute("DELETE FROM items WHERE id = ?", (1,))
+```
+
+- `executemany` = bulk insert, loop se fast
+- `with sqlite3.connect(...)` transaction manage karta hai, close khud karna hota hai
+
 > TRAP: f-string se SQL banana = SQL injection. Placeholder `?` (ya `%s`) use karo.
 
 ## 8.9 Transaction
@@ -143,7 +156,39 @@ except Exception:
 | Best | script/test | app backend | analytics |
 | Cost | free | server | bytes scanned |
 
-## 8.12 Interview points
+## 8.12 SQL ko data-driven banana (regression pattern)
+
+Queries Excel mein rakho, Python se load karke chalao - code change ke bina naye checks add ho jate hain.
+
+```python
+df = pd.read_excel("queries.xlsx")   # columns: Validation_Type, SQL_Query
+sql = "SELECT * FROM customers WHERE date = '{DATE}' AND status = '{STATUS}'"
+sql = sql.replace("{DATE}", "2025-08-31").replace("{STATUS}", "Alive")
+
+dispatch = {
+    "Primary_Key":   check_primary_key,
+    "Duplicate_Key": check_duplicate,
+    "Count_Check":   check_count,
+}
+for _, row in df.iterrows():
+    handler = dispatch.get(row["Validation_Type"])
+    if handler:
+        results.append(handler(row["SQL_Query"]))
+pd.DataFrame(results).to_excel("report.xlsx", index=False)
+```
+
+- Validation_Type -> function mapping = dispatch table (if/elif chain se saaf)
+- Har validator ek dict return kare - seedha report row
+- Unknown type par fail fast ya skip + log
+
+## 8.13 Repo files
+
+- `week5/day1.py` - in-memory + file SQLite, executemany, count
+- `week5/Project5/setup_db.py` - CREATE TABLE + sample data
+- `week5/Project5/regression/db_utils.py` - `get_connection`, `run_query`, `DatabaseError`
+- `week5/Project5/main.py` - Excel queries -> SQLite -> Excel report pipeline
+
+## 8.14 Interview points
 
 > INTERVIEW POINT: execution order se WHERE vs HAVING ka farq; NULL ke liye IS NULL; dedupe ke liye ROW_NUMBER + filter rn=1.
 

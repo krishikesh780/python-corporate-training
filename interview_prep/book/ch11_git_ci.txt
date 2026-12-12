@@ -44,6 +44,28 @@ _classroom_lab/
 
 > TRAP: `.env` commit ho gaya. Delete se kaam nahi - history mein rehta hai. Key rotate karo, phir history clean.
 
+```python
+# .env (repo mein nahi) + python-dotenv
+from dotenv import load_dotenv
+import os
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+OLD_DATA = os.getenv("OLD_CUSTOMERS", "data/old_customers.xlsx")   # default fallback
+```
+
+```gitignore
+__pycache__/
+*.pyc
+.venv/
+.env
+.vscode/
+_classroom_lab/
+_runs/
+```
+
+- `load_dotenv(path)` explicit path do - script kisi bhi cwd se chale
+- `os.getenv(key, default)` - missing config par crash nahi
+- Binary file (PDF/xlsx) ke liye `.gitattributes` mein `*.pdf binary` - warna CRLF se file corrupt
+
 ## 11.4 Commit message
 
 - Present tense, chhota: "fix path bug"
@@ -89,7 +111,29 @@ def test_zero():    assert gst(0) == 0
 
 - Ek happy path, ek edge case, ek error case
 
-## 11.8 Interview points
+## 11.8 CI with secrets + matrix
+
+```yaml
+      - run: python week6/project6_schedule_triggers/run_job.py
+        env: { API_KEY: "${{ secrets.API_KEY }}" }
+      - uses: actions/upload-artifact@v4
+        with: { name: report, path: "_runs/*.json" }
+      - run: pytest -q
+        continue-on-error: false
+```
+
+- Repo Settings -> Secrets: log mein `***` masked
+- Push reject on `workflow` file -> token/scope ya App permission ka issue
+- Artifact = CI run ka output, baad mein download
+
+## 11.9 Repo files
+
+- `week4/day3.py` - git init/add/commit drill
+- `week4/day4.py` - `.gitignore`, `.env`, branch -> PR flow, Actions skeleton
+- `week4/day5/project3/.github/workflows/ci.yml` - test workflow sample
+- `.gitattributes` - `*.pdf binary`
+
+## 11.10 Interview points
 
 > INTERVIEW POINT: fetch vs pull, merge vs rebase, reset vs revert - ye teen farq pooch lete hain; secrets .env mein aur CI mein repo secrets.
 

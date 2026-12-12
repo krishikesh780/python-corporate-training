@@ -61,7 +61,10 @@ df["dept_avg"] = df.groupby("dept")["salary"].transform("mean")
 ```python
 pd.merge(a, b, on="id", how="left")          # SQL join
 pd.concat([a, b], ignore_index=True)         # rows jodo
+a.set_index("policy_number").to_dict("index")   # row -> dict lookup
 ```
+
+`to_dict("index")` se do dataframe ko key par compare karna easy ho jata hai (old vs new diff).
 
 | | Kaam |
 |---|---|
@@ -80,6 +83,25 @@ df.to_csv("out.csv", index=False, encoding="utf-8")
 ```
 
 > TRAP: `index=False` na dena - Excel/CSV mein extra unnamed column.
+
+```python
+df.loc[df["dept"] == "IT", "salary"] *= 1.1     # masked update
+df["salary"] = df["salary"].astype(float)       # NaN ke liye float zaroori
+top = df.loc[df["salary"].idxmax()]             # highest paid row
+df.to_json("out.json", orient="records", indent=2)
+pd.read_json("out.json")                        # wapas
+subset = df[df["dept"] == "IT"]; subset.to_excel("it.xlsx", index=False)
+```
+
+```python
+# multi-sheet Excel
+with pd.ExcelWriter("all.xlsx") as w:
+    for dept, g in df.groupby("dept"):
+        g.to_excel(w, sheet_name=dept, index=False)
+```
+
+- `orient="records"` = list-of-objects JSON, API ke liye sahi shape
+- `ExcelWriter` bina har department ki alag file nahi chahiye
 
 ## 7.8 NumPy
 
@@ -113,7 +135,14 @@ def etl(path):
 
 > SAY THIS: "Extract, transform, load - transform mein column clean, dedupe, type cast aur validation karta hoon; bad rows report karta hoon, silently drop nahi."
 
-## 7.10 Interview points
+## 7.10 Repo files
+
+- `week3/training_data.py` - shared `EMPLOYEE_ROWS` + `make_employee_df()` (single source)
+- `week3/day4.py` - series/frame, iloc/loc, mask update, groupby agg, merge/concat, idxmax
+- `week3/day5.py` - CSV/Excel/JSON round-trip, `ExcelWriter`, subset export
+- `week4/day5/project3/insurance/utils.py` - old vs new customer comparison report
+
+## 7.11 Interview points
 
 > INTERVIEW POINT: loc label aur inclusive, iloc position aur exclusive; agg vs transform ka farq; apply Python loop hai isliye slow, vectorised fast.
 
