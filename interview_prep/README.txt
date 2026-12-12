@@ -10,4 +10,16 @@ Order if time low:
   Add week5.txt for SQL/data roles
   Add week6 INTERVIEW.txt for AI roles
 
+BOOK
+  Python_Interview_Book.pdf = printed book, 93 pages
+     cover + contents index (page numbers) + 15 chapters + 6 appendices
+  BOOK.txt = short text version (12 chapters, quick read)
+  book/ = editable chapter sources (.txt)
+  rebuild: pip install -r requirements-book.txt
+           python tools/build_book_pdf.py
+
+7 WEEK STUDY PLAN
+  PLAN_7_WEEK.txt = day-wise plan from training + Colab notebooks
+  Follow it if you have ~7 weeks; otherwise use the "time low" order above.
+
 Full course detail: docs/CURRICULUM.txt not needed here - only crib sheets.

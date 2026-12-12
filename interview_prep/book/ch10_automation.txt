@@ -1,0 +1,244 @@
+# Chapter 10 - Automation
+
+Automation woh skill hai jo corporate training mein sabse zyada "business value" dikhati hai. Interviewer ko ye samajhna hai ki tum repetitive kaam khatam kar sakte ho.
+
+## 10.1 Automation ka pattern
+
+Har automation ka same shape hota hai:
+
+```
+trigger -> job (read -> process -> write) -> notify -> log
+```
+
+- Trigger: manual, cron, file aaya, webhook, email
+- Job: ek function, idempotent
+- Output: file, DB row, email, API call
+- Log/report: kya hua, kitna time laga, kya fail hua
+
+> SAY THIS: "Pehle main script likhta tha, ab trigger, job aur notify alag rakhta hoon - isse same job manually, cron se ya HTTP se chala sakta hoon."
+
+## 10.2 File aur folder automation
+
+```python
+from pathlib import Path
+import shutil
+
+SRC = Path("inbox")
+for f in SRC.iterdir():
+    if not f.is_file():
+        continue
+    dest = SRC / f.suffix.lstrip(".").lower()
+    dest.mkdir(exist_ok=True)
+    shutil.move(str(f), dest / f.name)
+```
+
+- ekstension ke hisaab se folder mein daalna
+- duplicate name ho to suffix lagao
+- try/except per file, warna ek bad file poora batch rok deti hai
+
+## 10.3 File backup (Colab Day12 project)
+
+```python
+from datetime import datetime
+import shutil
+from pathlib import Path
+
+def backup(src_dir, backup_root):
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    dest = Path(backup_root) / f"backup_{stamp}"
+    shutil.copytree(src_dir, dest)
+    return dest
+
+print(backup("data", "backups"))
+```
+
+- Cron ke saath daily backup
+- Purane backup rotate karo (last 7 rakho), warna disk bhar jayega
+
+## 10.4 Email automation
+
+```python
+import smtplib
+from email.message import EmailMessage
+import os
+
+def send_report(to, subject, body, attach=None):
+    msg = EmailMessage()
+    msg["From"] = os.getenv("MAIL_USER")
+    msg["To"] = to
+    msg["Subject"] = subject
+    msg.set_content(body)
+
+    if attach:
+        with open(attach, "rb") as f:
+            msg.add_attachment(f.read(),
+                               maintype="application",
+                               subtype="octet-stream",
+                               filename=os.path.basename(attach))
+
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
+        s.login(os.getenv("MAIL_USER"), os.getenv("MAIL_PASS"))
+        s.send_message(msg)
+
+send_report("ops@company.com", "Daily report", "Attached.", "report.xlsx")
+```
+
+- Gmail ke liye App Password (2FA on hone par normal password nahi chalega)
+- Secret .env mein, code mein nahi
+- Retry aur timeout rakho, warna job hang ho jayega
+
+## 10.5 Selenium - browser automation
+
+```python
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+
+driver = webdriver.Chrome()
+try:
+    driver.get("https://example.com/login")
+    driver.find_element(By.ID, "user").send_keys("rishi")
+    driver.find_element(By.ID, "pass").send_keys("secret")
+    driver.find_element(By.CSS_SELECTOR, "button[type=submit]").click()
+
+    WebDriverWait(driver, 10).until(
+        EC.presence_of_element_located((By.ID, "dashboard"))
+    )
+    print(driver.title)
+finally:
+    driver.quit()
+```
+
+- ID > CSS > XPath (stability order)
+- sleep() ki jagah explicit wait
+- Login/captcha wale site par automation policy check karo - interview mein ye bolo, maturity dikhti hai
+
+> TRAP: time.sleep(5) har step ke baad. Flaky test banta hai. WebDriverWait/expected_conditions use karo.
+
+## 10.6 Cron syntax
+
+```
+* * * * *
+| | | | |
+| | | | +-- weekday (0-7, Sun=0)
+| | | +---- month (1-12)
+| | +------ day of month (1-31)
+| +-------- hour (0-23)
++---------- minute (0-59)
+```
+
+| Expression | Matlab |
+|---|---|
+| 0 6 * * 1 | har Monday 06:00 |
+| 0 0 * * * | roz midnight |
+| */15 * * * * | har 15 minute |
+| 30 9 1 * * | mahine ki 1 tareekh 09:30 |
+
+- Server ka timezone check karo, UTC likhna safest
+- GitHub Actions aur Cloud Scheduler dono UTC use karte hain
+
+## 10.7 GitHub Actions
+
+```yaml
+name: Scheduled automation
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python week6/project6_schedule_triggers/run_job.py
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report
+          path: week6/project6_schedule_triggers/_runs/*.json
+```
+
+- workflow_dispatch = manual "Run workflow" button
+- secrets repo Settings -> Secrets mein, log mein masked
+- artifact = run ka output file, baad mein download
+
+> TRAP: workflow file push karne ke liye token mein workflow scope chahiye. gh CLI se: gh auth refresh -h github.com -s workflow.
+
+## 10.8 Cloud Scheduler
+
+```bat
+gcloud scheduler jobs create http daily-report ^
+  --schedule="0 6 * * *" ^
+  --uri="https://chat-api-xxxx.run.app/jobs/run" ^
+  --http-method=POST ^
+  --headers="X-Scheduler-Token=secret" ^
+  --time-zone="Asia/Kolkata"
+```
+
+```python
+@app.post("/jobs/run")
+def run_job(x_scheduler_token: str = Header(default="")):
+    if x_scheduler_token != os.getenv("SCHEDULER_TOKEN"):
+        raise HTTPException(status_code=401, detail="bad token")
+    result = run_report()
+    return {"ok": True, "report": result}
+```
+
+- Cloud Scheduler = cron for HTTP endpoint, retry + timeout config
+- Token header se unauthorized call block
+- Manual trigger ke liye bhi same endpoint, bas UI se
+
+## 10.9 Idempotency
+
+- Same job do baar chale to duplicate data na bane
+- Tricks: unique key + upsert, run date se file name, "already ran today" check
+
+```python
+from datetime import date
+
+def run_once_per_day(marker="last_run.txt"):
+    today = date.today().isoformat()
+    if Path(marker).exists() and Path(marker).read_text() == today:
+        print("already ran today")
+        return
+    do_work()
+    Path(marker).write_text(today)
+```
+
+## 10.10 n8n / no-code
+
+- Visual workflow - trigger node (cron/webhook) -> HTTP node -> LLM node -> email/Slack node
+- Kab use karo: chhota glue workflow, non-technical team ko dikhana hai
+- Kab nahi: complex logic, testing, version control chahiye - code better
+
+## 10.11 Interview questions
+
+Q1. Cron job fail ho jaye to?
+A. Retry with backoff, alert on repeated failure, log with run id, dead letter/manual rerun.
+
+Q2. Idempotent job kya hai?
+A. Dobara chalane par same result, duplicate side effect nahi. Upsert aur run-date check se.
+
+Q3. GitHub Actions vs Cloud Scheduler?
+A. Actions repo ke saath, code-based aur free tier; Scheduler kisi bhi HTTP endpoint ko hit karta hai, retry/timezone production friendly.
+
+Q4. Secrets kaise manage karte ho?
+A. Local .env (gitignored), CI mein repo secrets, cloud mein env vars/Secret Manager. Code mein hardcode kabhi nahi.
+
+Q5. Selenium flaky kyun hota hai?
+A. Sleep aur dynamic DOM. Explicit wait, stable locator, headless mode se fix.
+
+Q6. Email bhejne ke liye kya chahiye?
+A. SMTP host/port, app password, TLS, aur attachment ke liye EmailMessage.
+
+Q7. Ek automation ko production ready kab bolenge?
+A. Idempotent, logged, retry, alert, secret safe, aur manual trigger available.
+
+> SAY THIS: "Mera job ek hi function hai jo report file banata hai. GitHub Actions use cron aur manual dispatch se chalata hai, Cloud Scheduler wahi logic HTTP se trigger kar sakta hai, isliye logic kisi ek platform se bandha nahi hai."

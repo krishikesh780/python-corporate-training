@@ -1,0 +1,233 @@
+# Chapter 6 - Errors, Files, Modules
+
+## 6.1 Exception basics
+
+```python
+try:
+    n = int("abc")
+except ValueError as e:
+    print("convert nahi hua:", e)
+else:
+    print("sab theek")
+finally:
+    print("hamesha chalega")
+```
+
+- try - risky code
+- except - specific error type pehle, phir generic
+- else - try success par
+- finally - cleanup, hamesha
+- raise - error uthao
+- Custom exception - apni business error
+
+```python
+class InsufficientBalance(Exception):
+    pass
+
+def withdraw(balance, amount):
+    if amount > balance:
+        raise InsufficientBalance(f"balance {balance}, asked {amount}")
+    return balance - amount
+
+try:
+    withdraw(100, 500)
+except InsufficientBalance as e:
+    print("business error:", e)
+```
+
+> TRAP: bare except: pass. Ye bug chhupa deta hai. Specific exception pakdo, aur log karo.
+
+```python
+import logging
+logging.basicConfig(filename="training.log", level=logging.INFO)
+
+try:
+    1 / 0
+except ZeroDivisionError:
+    logging.exception("divide failed")     # traceback ke saath
+```
+
+## 6.2 Common exceptions
+
+| Exception | Kab |
+|---|---|
+| ValueError | type theek, value galat (int("abc")) |
+| TypeError | galat type (1 + "a") |
+| KeyError | dict mein key nahi |
+| IndexError | list index bahar |
+| FileNotFoundError | path galat |
+| AttributeError | attribute nahi |
+| ZeroDivisionError | / 0 |
+| ImportError | module nahi mila |
+| PermissionError | OS permission |
+
+- assert sirf dev/test ke liye, production validation ke liye raise karo
+
+## 6.3 File handling
+
+```python
+# write
+with open("data.txt", "w", encoding="utf-8") as f:
+    f.write("line 1\nline 2\n")
+
+# read whole
+with open("data.txt", "r", encoding="utf-8") as f:
+    print(f.read())
+
+# read line by line - bade file ke liye
+with open("data.txt", "r", encoding="utf-8") as f:
+    for line in f:
+        print(line.strip())
+
+# append
+with open("data.txt", "a", encoding="utf-8") as f:
+    f.write("line 3\n")
+```
+
+| Mode | Kaam |
+|---|---|
+| r | read, file na ho to error |
+| w | write, overwrite/create |
+| a | append |
+| x | create, exist kare to error |
+| rb / wb | binary |
+| r+ | read + write |
+
+- with block = context manager, error par bhi file close
+
+## 6.4 CSV aur JSON
+
+```python
+import csv, json
+
+with open("customers.csv", "w", newline="", encoding="utf-8") as f:
+    writer = csv.writer(f)
+    writer.writerow(["id", "name"])
+    writer.writerow([1, "Rishi"])
+
+with open("customers.csv", encoding="utf-8") as f:
+    for row in csv.DictReader(f):
+        print(row["name"])
+
+data = {"customers": [{"id": 1, "name": "Rishi"}]}
+with open("customers.json", "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=2, ensure_ascii=False)
+
+with open("customers.json", encoding="utf-8") as f:
+    loaded = json.load(f)
+print(loaded["customers"][0]["id"])
+```
+
+> TRAP: CSV likhte waqt newline="" na dena - Windows par blank lines aa jati hain. Aur json.dump mein ensure_ascii=False na dena - Hindi text \uXXXX ban jata hai.
+
+## 6.5 Paths - os.path aur pathlib
+
+```python
+import os
+from pathlib import Path
+
+base = Path("week5") / "data"
+base.mkdir(parents=True, exist_ok=True)
+
+p = base / "report.xlsx"
+print(p.exists(), p.suffix, p.stem, p.parent)
+
+os.path.join("week5", "data", "report.xlsx")   # purana style
+
+for f in Path("data").glob("*.csv"):
+    print(f.name, f.stat().st_size)
+
+# script ke folder ke relative path - interview favourite
+HERE = Path(__file__).resolve().parent
+```
+
+> TRAP: relative path hardcode karna. Script kisi bhi folder se chale, isliye Path(__file__).parent se base lo. Yahi bug week5 project mein tha.
+
+## 6.6 Modules
+
+```python
+# week3/tax.py
+def gst(amount, pct=18):
+    return amount * pct / 100
+
+# main.py
+import week3.tax as tax
+from week3.tax import gst
+
+print(tax.gst(1000))
+print(gst(1000, 12))
+```
+
+- Module = ek .py file
+- Package = folder jisme __init__.py
+- import * avoid karo - namespace pollution
+- __name__ == "__main__" - sirf direct run par chale, import par nahi
+
+```python
+def main():
+    print("running")
+
+if __name__ == "__main__":
+    main()
+```
+
+## 6.7 venv, pip, requirements
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate
+pip install pandas openpyxl
+pip freeze > requirements.txt
+pip install -r requirements.txt
+```
+
+- venv = project ka isolated Python + packages
+- requirements.txt = exact dependencies, CI/deploy ke liye
+- Bina venv install karne se global version conflicts hote hain
+
+> TRAP: .venv ko git mein commit karna. .gitignore mein .venv/ rakho, requirements.txt share karo.
+
+## 6.8 Logging
+
+```python
+import logging
+
+logging.basicConfig(
+    filename="app.log",
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s",
+)
+
+logging.info("job started")
+logging.warning("row skipped: %s", 12)
+logging.error("db failed", exc_info=True)
+```
+
+| print | logging |
+|---|---|
+| hamesha dikhta | level se control |
+| file/line nahi | timestamp, level, module |
+| band nahi kar sakte | handler se file/console |
+
+## 6.9 Interview questions
+
+Q1. finally kab nahi chalta?
+A. Process kill, os._exit, ya infinite loop mein. Normal exception/return mein bhi chalta hai.
+
+Q2. with kyun use karte ho?
+A. Context manager - exit par close/cleanup, exception aaye to bhi. Manual close bhoolne ka bug nahi hota.
+
+Q3. raise vs assert?
+A. raise production validation ke liye, assert dev sanity check ke liye (python -O se disable).
+
+Q4. Custom exception kyun banate ho?
+A. Calling code specific error pakad sake, message business ke hisaab se ho.
+
+Q5. Module vs package?
+A. Module ek file, package folder with __init__.py.
+
+Q6. __name__ == "__main__" ka use?
+A. File direct chale to main() chale, import par na chale - isse testing aasan rehti hai.
+
+Q7. Bada CSV kaise padhoge?
+A. pandas chunksize=10000 se iterate, ya csv.reader line by line, generator se process.

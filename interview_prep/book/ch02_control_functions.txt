@@ -1,0 +1,234 @@
+# Chapter 2 - Control Flow aur Functions
+
+## 2.1 if / elif / else
+
+- Condition ke baad colon, block indent
+- elif chain - pehla True jeetta hai
+- Ternary: value_if_true if condition else value_if_false - sirf chhote case mein
+
+```python
+score = 72
+
+if score >= 90:
+    grade = "A"
+elif score >= 75:
+    grade = "B"
+elif score >= 60:
+    grade = "C"
+else:
+    grade = "D"
+
+status = "pass" if score >= 40 else "fail"
+print(grade, status)
+```
+
+> TRAP: if x == True likhna. Seedha if x likho. Aur None ke liye if x is None, kyunki if x None aur 0 aur "" teeno par False deta hai.
+
+## 2.2 for loop
+
+- Sequence par chalta hai: list, tuple, str, dict, range, file, generator
+- range(start, stop, step) - stop exclusive
+- enumerate - index chahiye to
+- zip - do list saath saath
+- else - break na ho to chalta hai
+
+```python
+for i in range(1, 6):
+    print(i)                  # 1 2 3 4 5
+
+for idx, name in enumerate(["a", "b"], start=1):
+    print(idx, name)          # 1 a, 2 b
+
+for name, age in zip(["a", "b"], [20, 30]):
+    print(name, age)
+
+for n in [2, 4, 6]:
+    if n % 2:
+        break
+else:
+    print("sab even the")     # break nahi hua to print
+```
+
+## 2.3 while loop
+
+- Jab tak condition True
+- Infinite loop se bacho, counter ya break rakho
+
+```python
+n = 3
+while n > 0:
+    print(n)
+    n -= 1
+print("done")
+```
+
+> TRAP: while loop mein counter update bhoolna. Production bug ka classic. Review karte waqt har while ke andar "kya condition badal raha hai?" poocho.
+
+## 2.4 break, continue, pass
+
+- break - loop se bahar
+- continue - iteration skip, next par
+- pass - kuch nahi, syntax placeholder
+
+```python
+for n in range(10):
+    if n == 3:
+        continue        # 3 skip
+    if n == 6:
+        break           # 6 par ruk jao
+    print(n)            # 0 1 2 4 5
+
+def todo():
+    pass                # baad mein likhenge
+```
+
+## 2.5 Functions
+
+```python
+def add(a, b=0):
+    return a + b
+
+print(add(2, 3))   # 5
+print(add(2))      # 2 - default use hua
+```
+
+- return na likho to None milta hai
+- Ek function ek kaam - chhota rakho
+- Docstring public function par
+
+## 2.6 *args aur **kwargs
+
+- *args - extra positional arguments ka tuple
+- **kwargs - extra keyword arguments ka dict
+- Order: def f(a, b=1, *args, **kwargs)
+- Keyword-only: def f(a, *, flag=False) - * ke baad sab keyword
+
+```python
+def total(*args):
+    return sum(args)
+
+def profile(**kwargs):
+    for k, v in kwargs.items():
+        print(k, v)
+
+def register(name, *, email=None):
+    return f"{name} {email}"
+
+print(total(1, 2, 3))          # 6
+profile(city="Surat", exp=3)
+```
+
+```python
+# unpack karke call karna
+nums = [1, 2, 3]
+print(total(*nums))
+
+config = {"city": "Surat"}
+profile(**config)
+```
+
+> TRAP: default argument mutable (<- Chapter 1 wala bug). Aur **kwargs se aaya hua value bina validate kiye DB mein daal dena - dono interview mein pooch lete hain.
+
+## 2.7 Lambda, map, filter, reduce
+
+```python
+double = lambda x: x * 2
+
+nums = [1, 2, 3, 4]
+print(list(map(double, nums)))          # [2, 4, 6, 8]
+print(list(filter(lambda x: x % 2, nums)))  # [1, 3]
+
+from functools import reduce
+print(reduce(lambda a, b: a + b, nums))  # 10
+```
+
+- map - har element transform, same length
+- filter - condition True wale rakho
+- reduce - do do karke ek value
+- sorted(key=...) - lambda ka sabse common use
+
+```python
+people = [("a", 30), ("b", 25)]
+print(sorted(people, key=lambda p: p[1]))
+```
+
+> TRAP: map/filter ke result ko list mein convert kiye bina print karna. Python 3 mein ye iterator hain, ek baar chalne ke baad khatam.
+
+## 2.8 Higher order functions aur closures
+
+- Function ko argument ki tarah pass karna - first class function
+- Closure - inner function outer variable yaad rakhta hai
+
+```python
+def make_multiplier(n):
+    def multiply(x):
+        return x * n      # n yaad hai - closure
+    return multiply
+
+triple = make_multiplier(3)
+print(triple(5))          # 15
+```
+
+## 2.9 Decorators
+
+- Function ko wrap karke extra behaviour - logging, timing, auth, retry
+- @ syntax = func = decorator(func)
+
+```python
+import time
+
+def timer(fn):
+    def wrapper(*args, **kwargs):
+        start = time.time()
+        result = fn(*args, **kwargs)
+        print(f"{fn.__name__} took {time.time()-start:.3f}s")
+        return result
+    return wrapper
+
+@timer
+def work(n):
+    return sum(range(n))
+
+work(100000)
+```
+
+- functools.wraps(fn) lagao, warna function ka naam docstring kho jata hai
+- Real use: FastAPI dependency, permission check, retry decorator
+
+> SAY THIS: "Decorator ek function hai jo dusra function leke uske around naya function return karta hai. Maine timing/logging ke liye use kiya, aur *args, **kwargs isliye rakhe taaki koi bhi signature wrap ho sake."
+
+## 2.10 Comprehension
+
+```python
+nums = [1, 2, 3, 4]
+print([x * 2 for x in nums if x > 2])       # [6, 8]
+print({x: x * x for x in nums})             # dict comp
+print({x % 3 for x in nums})                # set comp
+print([(a, b) for a in "ab" for b in "12"]) # nested
+```
+
+- List comp list banata hai (memory), generator expression nahi
+- Do level se zyada nested comp mat likho, normal loop better hai
+
+## 2.11 Interview questions
+
+Q1. *args vs **kwargs?
+A. *args positional extras ka tuple, **kwargs keyword extras ka dict.
+
+Q2. Lambda kya hai, kab use karte ho?
+A. Anonymous one-line function. sorted/map/filter ke key mein, jahan naam dene ki zaroorat nahi.
+
+Q3. map vs filter?
+A. map har element badalta hai, filter sirf condition pass karne wale rakhta hai.
+
+Q4. Decorator ka real use?
+A. Logging, timing, retry, auth check - cross-cutting concern bina business logic chhede.
+
+Q5. Closure kya hai?
+A. Inner function jo outer function ke variable ko yaad rakhta hai, outer return hone ke baad bhi.
+
+Q6. break vs continue vs pass?
+A. break loop todta hai, continue iteration skip karta hai, pass kuch nahi karta.
+
+Q7. Iterator vs iterable?
+A. Iterable par iter() chalta hai (list), iterator khud next() deta hai aur ek baar chalta hai (generator).

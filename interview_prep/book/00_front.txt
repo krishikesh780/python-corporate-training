@@ -1,0 +1,47 @@
+# Preface - Kaise Padhein Ye Book
+
+Ye book tumhare hi training material se bani hai. week1 se week6 tak ka code, quick revision drills, Google Colab notebooks, exercises aur interview_prep ke notes - sab ek jagah, ek order mein.
+
+Goal ek hi hai: interview mein 45 second mein saaf jawab dena, aur har jawab ke peeche ek example ho.
+
+## Book ka structure
+
+- Chapter 1-4 - Python language: core, control flow, data structures, strings
+- Chapter 5-6 - OOP, errors, files, modules
+- Chapter 7-8 - Data: pandas, numpy, SQL
+- Chapter 9-11 - Job skills: APIs, automation, git/CI
+- Chapter 12-14 - Cloud, AI/LLM, ML basics
+- Appendix A - 120+ interview questions with chhote jawab
+- Appendix B - 7 week study calendar
+- Appendix C - project stories (STAR) + resume walkthrough
+- Appendix D - extra tools awareness (Power BI, AppScript, React, Meta Ads)
+
+## Har chapter ka pattern
+
+- Concept point-wise, mota-mota - pehle "kya hai", phir "kyun"
+- Code block - chhota, chalne wala, jo interview mein bol sako
+- TRAP box - woh galti jo har candidate karta hai
+- SAY THIS box - exact line jo interview mein bolni hai
+- Chapter ke end mein 5-8 questions
+
+## Padhne ka tarika
+
+- Pehli baar: chapter 1 se 14 tak order mein, roz 1 chapter
+- Dobre: sirf TRAP aur SAY THIS boxes, 30 minute
+- Interview se 1 din pehle: Appendix A + C, aur apne 3 project stories
+
+## Legend
+
+- Code blocks - terminal/code editor mein copy karke chalao, sirf padho mat
+- TRAP - interviewer isi par pakadta hai
+- SAY THIS - bolne wala answer, rattna nahi, samajh ke bolna
+- Q&A - khud se pehle answer karo, phir dekho
+
+## Ek zaroori baat
+
+Interview mein tool ka naam akela mat bolo. Tool ke saath problem bolo.
+
+- Kamzor: "Mujhe FastAPI aata hai."
+- Strong: "Maine /chat API FastAPI mein banaya taaki LLM call se pehle body validate ho jaye, aur /docs se tester bina setup test kar sake."
+
+Bas itna yaad rakho: har skill ke saath ek chhoti story chipki honi chahiye. Isi book ka Chapter 9 aur Appendix C wahi story deta hai.

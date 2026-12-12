@@ -1,0 +1,119 @@
+# Appendix D - Extra Tools Awareness
+
+Ye tools tumhare Colab notes mein hain. Expert banne ki zaroorat nahi, lekin "kya hai, kab use hota hai" pata hona chahiye - kai JD mein ye likha hota hai.
+
+## D.1 Power BI
+
+- Microsoft ka BI tool - data import, model, visual report
+- Power Query - cleaning/transform layer (M language)
+- Data model - tables + relationships, star schema best
+- DAX - measure aur calculated column ke liye
+- Publish - workspace, app, scheduled refresh
+
+```dax
+Revenue = SUM(Sales[Amount])
+Revenue LY = CALCULATE([Revenue], SAMEPERIODLASTYEAR('Date'[Date]))
+Growth % = DIVIDE([Revenue] - [Revenue LY], [Revenue LY])
+```
+
+- Measure vs calculated column: measure query time, column memory mein
+- Interview line: "Power BI mein clean Power Query mein, aggregate measures se, model star schema rakhta hoon."
+
+## D.2 MySQL (Python ke saath)
+
+```python
+import mysql.connector
+
+con = mysql.connector.connect(
+    host="localhost", user="root", password="***", database="training"
+)
+cur = con.cursor(dictionary=True)
+cur.execute("SELECT * FROM customers WHERE age > %s", (25,))
+print(cur.fetchall())
+con.close()
+```
+
+- Placeholder `%s` - value pass karo, string mein mat jodo
+- SQLite se difference: server, user/password, concurrency, `%s` vs `?`
+
+## D.3 Google Apps Script
+
+- Google Sheets/Docs/Gmail ke andar JavaScript automation
+- Trigger: time based (cron jaisa), on edit, on form submit
+- Use: sheet se email, form response ko sheet + notification
+
+```javascript
+function sendDailyReport() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Data");
+  const rows = sheet.getDataRange().getValues();
+  MailApp.sendEmail("ops@company.com", "Daily report", "Rows: " + rows.length);
+}
+```
+
+- Python se compare: Apps Script Google ke andar chalta hai, install nahi chahiye
+- Interview line: "Chhote Google Workspace automation ke liye Apps Script, bade data pipeline ke liye Python."
+
+## D.4 React (frontend awareness)
+
+- Component based UI library, state se render
+- API se data: fetch/axios, useEffect mein call
+- Backend se sirf JSON aata hai - CORS aur auth header dhyan
+
+```javascript
+useEffect(() => {
+  fetch("http://localhost:8000/customers")
+    .then(r => r.json())
+    .then(setCustomers);
+}, []);
+```
+
+- Interview line: "Backend FastAPI se JSON deta hoon, frontend React usko render karta hai; cross-origin call hone se CORS configure karna padta hai."
+
+## D.5 Digital marketing aur Meta Ads (awareness)
+
+- Funnel: awareness, consideration, conversion
+- Meta Ads: campaign -> ad set (audience/budget) -> ad (creative)
+- Metrics: CTR, CPC, CPM, CPA, ROAS
+- Data side: event tracking, attribution window, A/B test
+
+- Interview line: "Marketing data ke project mein main campaign table se CPA aur ROAS nikaal ke Power BI par report banata hoon."
+
+## D.6 Django (awareness)
+
+- Full stack framework - ORM, admin panel, auth, templates built-in
+- Flask/FastAPI se bada, opinionated
+- Use: admin + CRUD app jaldi chahiye
+
+```python
+# models.py
+from django.db import models
+
+class Customer(models.Model):
+    name = models.CharField(max_length=100)
+    age = models.IntegerField()
+```
+
+- Interview line: "Admin panel aur auth built-in chahiye to Django, sirf API chahiye to FastAPI."
+
+## D.7 Tool selection - 1 line answers
+
+| Zaroorat | Tool |
+|---|---|
+| REST API | FastAPI |
+| Small web app | Flask |
+| Admin + ORM | Django |
+| Data cleaning | pandas |
+| Big analytics | BigQuery |
+| File storage | Cloud Storage |
+| Cron for HTTP | Cloud Scheduler |
+| Cron in repo | GitHub Actions |
+| BI dashboard | Power BI |
+| Sheet automation | Apps Script |
+| Browser automation | Selenium |
+| Low code workflow | n8n |
+
+## D.8 Kaise bolo ki tumne use kiya nahi
+
+- "Ye tool maine production mein use nahi kiya, lekin concept same hai - maine X mein ye kaam kiya, aur yahan approach ye hoti."
+- Jhoot bolne se cross-question aata hai aur trust khatam hota hai
+- Awareness + honest answer > fake expertise

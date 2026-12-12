@@ -1,0 +1,194 @@
+# Chapter 13 - AI aur LLM
+
+Ye chapter 2026 ke interviews ka differentiator hai. Yahan galti ye hoti hai ki log buzzword bol dete hain, pipeline explain nahi kar paate.
+
+## 13.1 Vocabulary - 1 line each
+
+- Token - text ka chhota tukda (word ya word ka hissa), billing aur limit ki unit
+- Context window - model ek baar mein kitne token dekh sakta hai (input + output)
+- Prompt - jo hum bhejte hain, completion - jo model return karta hai
+- Temperature - 0 deterministic, 1 creative/random
+- Embedding - text ka vector, meaning ka numerical form
+- Vector DB - embeddings store + similarity search
+- RAG - retrieve karke prompt mein context dena
+- Fine-tuning - model ke weights ko apne data par train karna
+- Hallucination - model confident galat jawab deta hai
+- Function/tool calling - model structured call return karta hai, code chalata hai
+- Agent - model tools chun chun kar loop mein kaam karta hai
+
+## 13.2 LLM kaise kaam karta hai - 3 line answer
+
+- Model agla token predict karta hai, training data ke pattern se
+- Isliye usko "knowledge" nahi, "pattern" samajho - facts verify karo
+- Prompt mein context do to answer usi context par based hota hai (RAG ka base)
+
+## 13.3 Prompt engineering
+
+Structure: role + task + context + constraints + format + examples
+
+```text
+System: You are a support assistant for an insurance company.
+Answer ONLY from the context below.
+If the answer is not present, reply exactly: "Not found in the provided document."
+Keep the answer under 80 words. Reply in the user's language.
+
+Context:
+<retrieved chunks>
+
+Question: {user_question}
+```
+
+- Constraints explicit do - "only from context", word limit, language
+- Output format maango - JSON, bullet list - aur code mein validate karo
+- Few-shot: 2-3 example do jab format strict chahiye
+- Temperature 0 rakho jab factual answer chahiye
+
+> TRAP: "Be accurate" likhna aur hallucination rukne ki umeed karna. Explicit refusal rule aur citation maango, tabhi grounding hoti hai.
+
+## 13.4 RAG pipeline - whiteboard par 5 box
+
+```
+1 Ingest : PDF -> text -> chunk (500 token, 50-100 overlap)
+2 Embed  : chunk -> embedding -> vector DB
+3 Query  : question -> embedding -> top-k similar chunks
+4 Prompt : system + chunks + question
+5 Answer : LLM -> response + cite source
+```
+
+- Chunking: header/fixed size/paragraph wise; overlap isliye ki boundary par kata hua sentence bhi retrieve ho
+- Top-k: 3-5 typical; zyada context = cost + confusion
+- Metadata filter: department, date, language - galat document aane se rokta hai
+- Citation: answer ke saath source chunk id, trust ke liye
+
+## 13.5 RAG vs fine-tuning
+
+| | RAG | Fine-tuning |
+|---|---|---|
+| Data | private docs, roz badalte | style/format, stable |
+| Cost | cheap, no training | training + hosting |
+| Update | doc replace, turant | retrain |
+| Hallucination | context se kam | garanti nahi |
+| Kab | knowledge chahiye | behaviour/tone chahiye |
+
+> SAY THIS: "Private aur badalte documents ke liye main RAG use karta hoon - document replace karo, answer turant update. Fine-tuning tab jab model ka style ya output format sikhana ho, knowledge nahi."
+
+## 13.6 RAG failure modes
+
+- Galat chunk aaya - chunking sudharo, metadata filter, rerank lagao
+- Hallucination - strict context prompt, "not found" path, citation
+- Context overflow - top-k kam, chunk chhota, summarise
+- Same question, different answer - temperature 0, prompt fix
+- Evaluation nahi - 10-20 Q/A ka fixed set rakho, har change par chalao
+
+```python
+def eval_rag(bot, cases):
+    ok = 0
+    for q, expected in cases:
+        ans = bot(q)
+        if expected.lower() in ans.lower():
+            ok += 1
+        else:
+            print("FAIL:", q, "->", ans[:80])
+    return ok / len(cases)
+```
+
+## 13.7 Agents
+
+- Chain - fixed steps (fetch -> summarise -> email)
+- Agent - model decide karta hai kaunsa tool kab (loop)
+
+```python
+tools = [
+    {"name": "get_customer", "description": "id se customer laao",
+     "parameters": {"type": "object", "properties": {"id": {"type": "integer"}}}},
+    {"name": "send_email", "description": "email bhejo",
+     "parameters": {"type": "object", "properties": {"to": {"type": "string"}}}},
+]
+```
+
+- Tool schema JSON mein do, model call return karega, aap execute karke result wapas do
+- Risk: loop, cost, galat tool, prompt injection
+- Control: max iterations, argument validation, human approval for destructive action
+
+> TRAP: Agent ko "kuch bhi karo" dena. Scope do, tool list chhoti rakho, aur jo action undo nahi ho sakta (email, delete, payment) usme confirm lo.
+
+## 13.8 API call pattern
+
+```python
+import os, requests
+from dotenv import load_dotenv
+
+load_dotenv()
+
+def ask(prompt, timeout=30):
+    r = requests.post(
+        "https://api.deepseek.com/chat/completions",
+        headers={"Authorization": f"Bearer {os.getenv('DEEPSEEK_API_KEY')}"},
+        json={
+            "model": "deepseek-chat",
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0,
+        },
+        timeout=timeout,
+    )
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]["content"]
+```
+
+- Key .env se, .gitignore mein .env
+- Timeout hamesha, warna job hang
+- 429/5xx par retry with backoff
+- Response shape check karo, key missing ho sakti hai
+
+```python
+# Gemini style
+from google import genai
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+resp = client.models.generate_content(model="gemini-2.0-flash", contents=prompt)
+print(resp.text)
+```
+
+## 13.9 Cost aur latency
+
+- Input token + output token dono charge hote hain
+- Prompt chhota rakho, retrieval precise karo
+- Cache repeated answer, streaming se perceived latency kam
+- Batch offline job sasta, real-time interactive mehnga
+
+## 13.10 Security aur multilingual
+
+- Prompt injection: document ke andar "ignore previous instructions" aa sakta hai - retrieved text ko data maano, instruction nahi
+- PII: log mein user data mat likho
+- Multilingual (Arabic/English): lang param, per-language system prompt, retrieval document ki language mein, dono direction test karo
+
+## 13.11 Interview questions
+
+Q1. RAG kya hai, 30 second mein?
+A. Document chunk karke embed karte hain, question aane par similar chunk retrieve karke prompt mein dete hain, model sirf usi context se answer karta hai.
+
+Q2. RAG vs fine-tuning?
+A. RAG knowledge ke liye (cheap, update easy), fine-tuning behaviour/format ke liye.
+
+Q3. Chunk size kaise decide karoge?
+A. ~500 token start, 50-100 overlap; chhota chunk precise par context tootta hai, bada chunk noise laata hai - eval set se tune karo.
+
+Q4. Hallucination kaise kam karoge?
+A. Strict context prompt, "not found" path, citation, temperature 0, aur retrieval quality sudharo.
+
+Q5. Embedding kya hai?
+A. Text ka dense vector; similar meaning wale vectors paas hote hain, isliye cosine similarity se search hota hai.
+
+Q6. Agent vs chain?
+A. Chain fixed steps, agent model tools choose karta hai loop mein.
+
+Q7. Vector DB kaunsa?
+A. Chhote project mein FAISS/Chroma local, production mein managed (Pinecone/Weaviate/pgvector) with metadata filter.
+
+Q8. RAG bot kaise evaluate karoge?
+A. 10-20 fixed Q/A set, expected keyword match, manual review for fluency, retrieval hit rate alag se.
+
+Q9. Prompt injection kya hai?
+A. User/document ke andar instruction daal ke model ko galat kaam par lana. Retrieved text ko untrusted data treat karo, tool access limited rakho.
+
+Q10. LLM call fail ho to?
+A. Timeout + retry with backoff, fallback message, alert; user ko stack trace nahi dikhao.

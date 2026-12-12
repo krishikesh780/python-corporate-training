@@ -1,0 +1,231 @@
+# Chapter 7 - Pandas aur NumPy
+
+Data role ke interview mein 60% questions yahin se aate hain. Har function ke saath ek line "isne kya solve kiya".
+
+## 7.1 DataFrame kya hai
+
+- Series = 1D labelled array
+- DataFrame = 2D table, rows + columns, har column ek Series
+- Index = row labels, default 0..n-1
+
+```python
+import pandas as pd
+
+df = pd.DataFrame({
+    "id": [1, 2, 3],
+    "name": ["Rishi", "Amit", "Neha"],
+    "dept": ["IT", "HR", "IT"],
+    "salary": [50000, 40000, 60000],
+})
+print(df)
+print(df.shape, df.columns.tolist(), df.dtypes.to_dict())
+```
+
+## 7.2 Load aur inspect
+
+```python
+df = pd.read_csv("customers.csv", encoding="utf-8")
+df = pd.read_excel("report.xlsx", sheet_name="Sheet1")
+
+df.head()          # pehli 5
+df.tail(3)
+df.info()          # types + null count
+df.describe()      # numeric summary
+df.shape           # (rows, cols)
+df.isnull().sum()  # har column mein missing
+df.nunique()       # unique count
+df["dept"].value_counts()
+```
+
+> TRAP: describe() sirf numeric columns par chalta hai. Categorical ke liye value_counts() ya include="object".
+
+## 7.3 Select aur filter
+
+```python
+df["name"]                  # Series
+df[["name", "salary"]]      # DataFrame
+
+df[df["salary"] > 45000]
+df[(df["dept"] == "IT") & (df["salary"] > 45000)]
+df[df["dept"].isin(["IT", "HR"])]
+df[~df["dept"].isin(["HR"])]        # not
+df.query("salary > 45000 and dept == 'IT'")
+```
+
+- & and, | or, ~ not - brackets zaroori
+- query() readable hai, column name space ho to backtick
+
+## 7.4 loc vs iloc
+
+```python
+df.loc[0]                    # label 0 ka row
+df.loc[0:1, ["name"]]        # label inclusive
+df.iloc[0]                   # position 0
+df.iloc[0:2, 0:2]            # position, end exclusive
+df.at[0, "name"]             # single label
+df.iat[0, 0]                 # single position
+```
+
+| | loc | iloc |
+|---|---|---|
+| Base | label (index value) | integer position |
+| Slice end | inclusive | exclusive |
+| Column | naam | number |
+
+> TRAP: iloc slice ka end exclusive hota hai, loc ka inclusive. Yahan off-by-one bug aata hai.
+
+## 7.5 Missing values
+
+```python
+df.isnull().sum()
+df["salary"].fillna(0)                 # value se bharo
+df["salary"].fillna(df["salary"].mean())
+df.dropna()                            # koi bhi null wali row hatao
+df.dropna(subset=["name"])             # specific column
+df["dept"].fillna("Unknown", inplace=False)
+
+# assign se safe
+df = df.assign(salary=df["salary"].fillna(0))
+```
+
+- fillna - value/mean/ffill/bfill
+- dropna - row/column drop, subset se control
+- Kab kya: numeric -> mean/median, categorical -> mode/Unknown, critical key -> drop row
+
+## 7.6 Groupby
+
+```python
+df.groupby("dept")["salary"].mean()
+df.groupby("dept").agg({"salary": ["mean", "max"], "id": "count"})
+df.groupby(["dept"]).size().reset_index(name="count")
+
+# transform - group ka result row wise wapas
+df["dept_avg"] = df.groupby("dept")["salary"].transform("mean")
+df["above_avg"] = df["salary"] > df["dept_avg"]
+```
+
+- agg - group ko ek value, transform - same shape, apply - custom function
+
+## 7.7 Merge, join, concat
+
+```python
+a = pd.DataFrame({"id": [1, 2], "name": ["A", "B"]})
+b = pd.DataFrame({"id": [1, 2], "city": ["Surat", "Pune"]})
+
+pd.merge(a, b, on="id", how="inner")     # matching only
+pd.merge(a, b, on="id", how="left")      # left ke saare
+pd.merge(a, b, left_on="id", right_on="code")
+
+pd.concat([a, a], ignore_index=True)      # rows jodo
+```
+
+| Method | Kaam |
+|---|---|
+| merge | SQL join, key par |
+| join | index par shortcut |
+| concat | axis 0 rows, axis 1 columns |
+
+## 7.8 Sort, rename, drop, new columns
+
+```python
+df.sort_values(["dept", "salary"], ascending=[True, False])
+df.rename(columns={"salary": "ctc"})
+df.drop(columns=["id"])
+df.drop(index=[0])
+
+df["bonus"] = df["salary"] * 0.1
+df["level"] = df["salary"].apply(lambda s: "senior" if s > 55000 else "junior")
+
+df["join_date"] = pd.to_datetime(df["join_date"])
+df["year"] = df["join_date"].dt.year
+```
+
+- apply slow hai, vectorised operation fast
+- pd.to_datetime se date parsing, .dt accessor se part nikaalna
+
+## 7.9 Export
+
+```python
+df.to_csv("clean.csv", index=False, encoding="utf-8")
+df.to_excel("report.xlsx", index=False, sheet_name="Data")
+df.to_json("out.json", orient="records", indent=2)
+```
+
+> TRAP: index=False na dena. Warna Excel/CSV mein extra unnamed column aa jata hai.
+
+## 7.10 NumPy
+
+```python
+import numpy as np
+
+a = np.array([1, 2, 3])
+print(a.shape, a.dtype, a * 2)      # vectorised
+
+m = np.array([[1, 2, 3], [4, 5, 6]])
+print(m.shape)          # (2, 3)
+print(m[0], m[:, 1])    # row 0, column 1
+print(m.sum(axis=0))    # column wise [5 7 9]
+print(m.sum(axis=1))    # row wise [6 15]
+
+print(np.mean(a), np.std(a))
+print(np.where(a > 1, a, 0))
+print(a.reshape(3, 1))
+```
+
+- List loop se 10-100x fast, kyunki loop C mein chalta hai, Python interpret nahi karta
+- axis=0 = rows collapse (column result), axis=1 = columns collapse (row result)
+- Broadcasting: (3,) aur (2,3) compatible - chhota dimension stretch hota hai
+
+> TRAP: axis yaad na rehna. Rule: axis=0 matlab "rows ke through operate karke column-wise result", axis=1 ulta.
+
+## 7.11 ETL pattern - interview task
+
+```python
+def etl(path):
+    df = pd.read_csv(path, encoding="utf-8")        # extract
+    df.columns = df.columns.str.strip().str.lower()
+    df = df.drop_duplicates(subset=["id"])          # transform
+    df["salary"] = pd.to_numeric(df["salary"], errors="coerce").fillna(0)
+    df["name"] = df["name"].str.strip().str.title()
+    bad = df[df["id"].isnull()]
+    if not bad.empty:
+        raise ValueError(f"{len(bad)} rows mein id missing")
+    df.to_excel("clean.xlsx", index=False)          # load
+    return df
+
+# DB load
+# import sqlite3
+# con = sqlite3.connect("sample.db")
+# df.to_sql("customers", con, if_exists="replace", index=False)
+```
+
+> SAY THIS: "ETL ko main teen step mein todta hoon - extract, transform, load. Transform mein column clean, dedupe, type cast aur validation rakhta hoon, aur bad rows ko report karta hoon, silently drop nahi karta."
+
+## 7.12 Interview questions
+
+Q1. Series vs DataFrame?
+A. Series 1D labelled, DataFrame 2D collection of Series sharing index.
+
+Q2. loc vs iloc?
+A. loc label based aur inclusive, iloc position based aur exclusive.
+
+Q3. Missing values kaise handle karte ho?
+A. Numeric mein mean/median fill, categorical mein mode ya Unknown, critical key ho to row drop; pehle isnull().sum() se dekhta hoon kitna missing hai.
+
+Q4. groupby ke saath agg vs transform?
+A. agg group ko ek row deta hai, transform same shape mein group ka result har row par deta hai.
+
+Q5. merge vs join vs concat?
+A. merge key par SQL join, join index par, concat rows/columns jodta hai.
+
+Q6. apply slow kyun?
+A. Python level loop chalta hai. Vectorised operation C mein chalta hai, isliye 10-100x fast.
+
+Q7. 5GB CSV kaise padhoge?
+A. chunksize se chunks mein, ya dtype specify karke memory kam, ya sirf usecols.
+
+Q8. SettingWithCopyWarning kya hai?
+A. Slice par assign karna ambiguous hota hai - .copy() lo ya .loc se assign karo.
+
+Q9. pandas vs SQL kab?
+A. Analysis in-memory chhoti data ke liye pandas, persisted/repeatable/reporting ke liye SQL.

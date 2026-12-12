@@ -1,0 +1,116 @@
+# Chapter 15 - Quick Revision Sheets
+
+Interview se ek raat pehle sirf ye chapter. Roz subah 10 minute isi par.
+
+## 15.1 Week 1 - core
+
+- Mutable: list, dict, set. Immutable: int, str, tuple, bool, None
+- == value, is identity, None ke liye is None
+- input() str deta hai, cast karo
+- / float, // floor, % remainder, ** power
+- Falsy: 0, "", [], {}, set(), None, False
+- enumerate index deta hai, zip do list jodta hai
+- break loop todta hai, continue skip, pass placeholder
+- f"{}" formatting, encoding="utf-8" files mein
+- List comp: [x * 2 for x in L if x > 0]
+- Generator: (x * 2 for x in L) - lazy, ek baar
+
+## 15.2 Week 2 - functions
+
+- def f(a, b=2, *args, **kwargs)
+- *args tuple, **kwargs dict
+- Mutable default: items=None, phir items = items or []
+- lambda one-liner, sorted(key=lambda x: x[1])
+- map all, filter condition, reduce ek value
+- Closure - outer variable yaad
+- Decorator - function wrap, functools.wraps
+- __name__ == "__main__" - import par na chale
+- Module = file, package = folder with __init__.py
+- venv + requirements.txt - dependencies isolate
+
+## 15.3 Week 3 - files aur data
+
+- try/except SpecificError/finally, finally always
+- Bare except kabhi nahi, logging use karo
+- with open() - auto close
+- csv DictReader, json load/dump, ensure_ascii=False
+- Path(__file__).parent - absolute base
+- pandas: read_csv, head, info, describe
+- df[df["col"] > 5], df.loc[label], df.iloc[pos]
+- groupby().agg(), merge(on=), fillna, dropna
+- to_excel(index=False), to_csv(index=False)
+- ETL: extract, transform, load
+
+## 15.4 Week 4 - OOP
+
+- class, __init__, self
+- 4 pillars: encapsulation, inheritance, polymorphism, abstraction
+- super().__init__(), MRO
+- _protected, __private (mangling)
+- @property getter, @x.setter validation
+- @classmethod cls, @staticmethod no self
+- ABC + @abstractmethod
+- __str__ user, __repr__ developer, __eq__ equality
+- dataclass - boilerplate free
+- composition > inheritance by default
+
+## 15.5 Week 5 - SQL
+
+- Order: FROM WHERE GROUP BY HAVING SELECT ORDER BY LIMIT
+- Join: inner, left, right, full
+- Primary key unique, foreign key reference
+- WHERE row filter, HAVING group filter
+- COUNT(*) rows, COUNT(col) non-null
+- ROW_NUMBER() OVER (PARTITION BY k ORDER BY d DESC) - dedupe
+- NULL ke liye IS NULL, COALESCE
+- sqlite3 placeholders ? - injection safe
+- commit / rollback transaction
+- DELETE rows, TRUNCATE all, DROP table
+
+## 15.6 Week 6 - API aur AI
+
+- GET read, POST create, 401 vs 403 vs 422
+- FastAPI + Pydantic + /docs
+- async def for I/O, blocking call mat karo
+- API key vs JWT vs OAuth
+- Docker: base, copy, pip install, CMD uvicorn
+- RAG: chunk -> embed -> retrieve -> prompt -> answer
+- RAG vs fine-tune: knowledge vs behaviour
+- Prompt: "answer only from context", refusal path, citation
+- Agent: model tools choose karta hai loop mein
+- DeepSeek/Gemini: key .env, timeout, retry
+
+## 15.7 Git aur automation
+
+- add, commit, push, pull, branch, PR
+- .env, .venv, __pycache__ gitignored
+- CI: checkout, setup-python, pip install, test
+- cron: minute hour day month weekday
+- 0 6 * * 1 = Monday 06:00 UTC
+- workflow_dispatch = manual run
+- Cloud Scheduler -> POST endpoint with token
+- Idempotent job = dobara chale to duplicate nahi
+- Secrets repo settings mein, log masked
+
+## 15.8 Ek line answers - 20 rapid fire
+
+- tuple dict key kyun? -> immutable aur hashable
+- dict O(1) kyun? -> hash table
+- shallow copy? -> inner objects shared
+- decorator? -> function wrap, extra behaviour
+- generator? -> lazy iterator, memory kam
+- ABC? -> abstract class, instantiate nahi
+- MRO? -> method lookup order
+- iloc vs loc? -> position vs label
+- apply slow? -> Python loop
+- axis=0? -> rows collapse, column result
+- HAVING? -> group ke baad filter
+- index nuksan? -> write cost + storage
+- 422? -> validation failed
+- async kab? -> I/O bound
+- CORS? -> browser cross-origin
+- RAG? -> retrieve then generate
+- embedding? -> meaning ka vector
+- temperature 0? -> deterministic
+- idempotency? -> rerun safe
+- CI? -> har push par test

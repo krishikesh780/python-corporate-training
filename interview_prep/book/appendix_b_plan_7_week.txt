@@ -1,0 +1,111 @@
+# Appendix B - 7 Week Study Plan
+
+2-3 ghante per din, hafte mein 6 din padho, 7wein din sirf mock.
+
+## B.1 Rules
+
+- 70% bolke practice, 30% padhna
+- Har answer 30-60 second, ek example training repo se
+- Bina demo ke answer ratna mat - interviewer detail pooch lega
+- Roz 5 line note likho: sirf jo bhool gaye woh
+
+## B.2 Week 1 - Python core
+
+- Day 1: types, mutability, is vs ==, int/float traps
+- Day 2: list/tuple/set/dict + complexity bolna
+- Day 3: slicing, unpacking, comprehension, generator
+- Day 4: functions, args/kwargs, default trap, closure, decorator
+- Day 5: exceptions, context manager, logging
+- Day 6: strings, regex, encoding
+- Day 7: mock - 15 rapid questions (Appendix A.1-A.4)
+- Output: 2 page cheat sheet
+
+## B.3 Week 2 - OOP, files, modules
+
+- Day 1: class, object, self, class vs instance attribute
+- Day 2: inheritance, MRO, super, override
+- Day 3: dunder, property, dataclass
+- Day 4: ABC, classmethod/staticmethod, composition
+- Day 5: files - open modes, csv/json, pathlib
+- Day 6: modules, packages, venv, requirements
+- Day 7: mock - week4 project3 ke classes bina dekhe likho
+- Output: project3 refactor + explain
+
+## B.4 Week 3 - Data
+
+- Day 1: NumPy array, vectorise, broadcasting, axis
+- Day 2: pandas select/filter, loc/iloc
+- Day 3: groupby, merge, missing values
+- Day 4: SQL basic SELECT/WHERE/ORDER
+- Day 5: joins, group by, having, keys, index
+- Day 6: Python + DB, placeholders, pandas read_sql
+- Day 7: mock - 3 SQL queries paper par
+- Output: CSV -> pandas -> SQLite ETL script
+
+## B.5 Week 4 - Backend
+
+- Day 1: HTTP methods, status codes, REST naming
+- Day 2: FastAPI route, path/query/body, Pydantic
+- Day 3: async, dependency, error handling, /docs
+- Day 4: Flask compare, auth basics
+- Day 5: Docker, Cloud Run, env vars
+- Day 6: logging, timeout, retry, CORS
+- Day 7: mock - /chat endpoint whiteboard
+- Output: week6/project2 chalake /docs se test
+
+## B.6 Week 5 - Cloud aur tools
+
+- Day 1: GCP service map, kaunsa kab
+- Day 2: BigQuery table, partition, cluster
+- Day 3: BigQuery cost aur ELT SQL
+- Day 4: Power BI model, measure vs column
+- Day 5: cron, Cloud Scheduler, GitHub Actions
+- Day 6: monitoring, alert, idempotency
+- Day 7: mock - daily ETL report pipeline design
+- Output: project6 job + workflow 2 minute mein explain
+
+## B.7 Week 6 - AI
+
+- Day 1: token, context, temperature, hallucination
+- Day 2: prompt structure, constraints, few-shot
+- Day 3: RAG pipeline 5 step
+- Day 4: RAG vs fine-tune, chunking, eval
+- Day 5: agent vs chain, tool calling
+- Day 6: DeepSeek/Gemini API, key, cost, retry
+- Day 7: mock - PDF chatbot design 5 minute
+- Output: project1 RAG demo + 1 page diagram
+
+## B.8 Week 7 - Revision
+
+- Day 1: Appendix A, weak answers fix
+- Day 2: 3 project stories STAR format
+- Day 3: resume walkthrough, har line ka story
+- Day 4: 2 full mock, record karke suno
+- Day 5: 50 rapid fire mixed
+- Day 6: behavioural answers
+- Day 7: light day - cheat sheet, neend, kuch naya nahi
+- Output: 2 recorded mock + final cheat sheet
+
+## B.9 Roz ka format
+
+- 20 min: kal ka topic bolke revise
+- 60 min: aaj ka topic + ek demo chalao
+- 40 min: 5 questions bina dekhe bolo
+- 20 min: 5 line note
+
+## B.10 Hafte ka output
+
+- 1 cheat sheet page
+- 1 chalta hua script
+- 1 recorded 5 minute answer
+
+## B.11 Role ke hisaab se priority
+
+| Role | Focus |
+|---|---|
+| Python developer | ch1-6, ch9, appendix A.1-A.6 |
+| Data analyst | ch1, ch3, ch7, ch8, Power BI |
+| Backend | ch2, ch5, ch6, ch9, ch11 |
+| AI/ML engineer | ch2, ch7, ch13, ch14 |
+| Automation | ch6, ch10, ch11 |
+| Cloud/DevOps | ch9, ch10, ch11, ch12 |

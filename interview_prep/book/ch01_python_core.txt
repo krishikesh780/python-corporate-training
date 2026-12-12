@@ -1,0 +1,183 @@
+# Chapter 1 - Python Core
+
+Python ka base. Interview mein pehle 10 minute isi par jaate hain, kyunki yahan se pata chalta hai ki candidate ko language aati hai ya sirf syntax.
+
+## 1.1 Python kaisa language hai
+
+- Interpreted - line by line chalta hai, compile step nahi dikhta
+- Dynamically typed - variable ka type runtime par decide hota hai
+- Strongly typed - "5" + 5 error deta hai, chupchap convert nahi karta
+- Indentation based - braces nahi, 4 spaces ek block
+- Everything is an object - int bhi object, function bhi object
+
+```python
+print(type(5))        # int
+print(type("5"))      # str
+print("5" + 5)        # TypeError - strong typing
+print(int("5") + 5)   # 10 - explicit conversion
+```
+
+## 1.2 Built-in types
+
+| Type | Example | Mutable |
+|---|---|---|
+| int | 10, -3, 0 | No |
+| float | 2.5, 1e-3 | No |
+| bool | True, False | No |
+| str | "hello" | No |
+| tuple | (1, 2) | No |
+| frozenset | frozenset({1,2}) | No |
+| list | [1, 2] | Yes |
+| dict | {"a": 1} | Yes |
+| set | {1, 2} | Yes |
+| None | None | - |
+
+- Immutable matlab object badla nahi ja sakta - naya object banta hai
+- Mutable matlab same object ke andar change hota hai - id() same rehta hai
+
+```python
+a = [1, 2]
+b = a          # same object
+b.append(3)
+print(a)       # [1, 2, 3] - a bhi badla
+
+s = "hi"
+t = s
+t = t + "!"    # naya string bana
+print(s)       # hi - original waisa hi
+```
+
+> TRAP: "Mutable default argument." def f(x, items=[]) - list ek hi baar banti hai, saare calls share karte hain. Fix: items=None, phir andar items = items or [].
+
+## 1.3 Variables aur naming
+
+- Assignment reference banata hai, value copy nahi
+- Naming: snake_case for variables/functions, PascalCase for classes, UPPER_CASE for constants
+- _name protected convention, __name name mangling (Chapter 5)
+- Ek line mein multiple: a, b = 1, 2 (tuple unpacking)
+- Swap: a, b = b, a
+
+```python
+name = "Rishi"
+age = 28
+is_active = True
+
+x, y = 10, 20
+x, y = y, x       # swap without temp variable
+print(x, y)       # 20 10
+```
+
+## 1.4 Operators
+
+- Arithmetic: + - * / // % **
+- Comparison: == != < > <= >=
+- Logical: and or not (short-circuit)
+- Membership: in, not in
+- Identity: is, is not
+- Chained: 0 < n < 10
+
+```python
+print(7 / 2)    # 3.5  - true division, always float
+print(7 // 2)   # 3    - floor division
+print(7 % 2)    # 1    - remainder
+print(2 ** 10)  # 1024 - power
+
+print(0 < 5 < 10)     # True - chained comparison
+print(bool(0), bool(""))  # False False - falsy values
+```
+
+Falsy values jo yaad rakhne hain: 0, 0.0, "", [], {}, set(), None, False. Baaki sab truthy.
+
+> TRAP: is vs ==. == value compare karta hai, is identity (same object). Value ke liye == use karo, aur None ke liye is None. Chhote int/string cache ki wajah se is kabhi True deta hai - us par bharosa mat karo.
+
+```python
+a = [1, 2]
+b = [1, 2]
+print(a == b)   # True  - same values
+print(a is b)   # False - different objects
+
+x = None
+print(x is None)  # correct way
+```
+
+## 1.5 Input aur output
+
+- print() - multiple values comma se, sep aur end parameter
+- input() - ALWAYS string return karta hai, number chahiye to cast karo
+- f-string - sabse readable formatting
+
+```python
+name = input("Naam bolo: ")      # str
+age = int(input("Age: "))        # cast zaroori
+
+print("Hi", name, sep=", ", end="!\n")
+print(f"{name} is {age} years old")
+print(f"{age:.2f}")              # 2 decimal
+print(f"{name:>10}")             # right align width 10
+```
+
+> TRAP: input() se number leke seedha arithmetic karna. "5" + 1 error dega. int() ya float() se cast karo, aur galat input ke liye try/except rakho.
+
+## 1.6 Comments aur docstring
+
+```python
+# single line comment
+
+def premium(age):
+    """Age ke hisaab se premium return karta hai."""  # docstring
+    return 500 if age < 30 else 800
+
+help(premium)   # docstring dikhta hai
+```
+
+- Comment "kyun" bataye, "kya" code khud batata hai
+- Public function par docstring, andar ke code par comment
+
+## 1.7 Scope - local, global, nonlocal
+
+- Local - function ke andar
+- Enclosing - outer function (closure, Chapter 2)
+- Global - module level
+- Built-in - print, len
+
+```python
+count = 0
+
+def bump():
+    global count      # global likhna zaroori hai
+    count += 1
+
+def outer():
+    n = 0
+    def inner():
+        nonlocal n    # outer ka variable
+        n += 1
+        return n
+    return inner()
+
+print(outer())
+```
+
+> TRAP: global se modifications avoid karo. Interviewer poochta hai "global kyun bura hai?" - answer: hidden state, test karna mushkil, multi-thread mein race.
+
+## 1.8 Interview questions
+
+Q1. Python interpreted hai ya compiled?
+A. Bytecode compile hota hai (.pyc) phir Python VM interpret karta hai. Practically interpreted bolte hain.
+
+Q2. Mutable vs immutable, ek example?
+A. List mutable (append se same object badalta hai), tuple immutable (naya object banta hai). Immutable hashable hota hai isliye dict key ban sakta hai.
+
+Q3. is vs ==?
+A. == value, is identity. None check ke liye is None.
+
+Q4. Python mein pass by value ya pass by reference?
+A. Pass by object reference. Immutable ke andar change nahi dikhta, mutable ke andar dikhta hai.
+
+Q5. Falsy values?
+A. 0, 0.0, "", [], {}, set(), None, False.
+
+Q6. int aur float mein difference, division kaunsa?
+A. / always float deta hai, // floor deta hai. 7/2 = 3.5, 7//2 = 3.
+
+> SAY THIS: "Python dynamically typed hai lekin strongly typed - implicit conversion nahi karta. Mutable objects list, dict, set hain, immutable int, str, tuple. Isi wajah se tuple dict key ban sakta hai."

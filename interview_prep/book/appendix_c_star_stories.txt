@@ -1,0 +1,89 @@
+# Appendix C - Project Stories aur Resume
+
+Interview mein 3 cheezein sabse zyada poochi jati hain: batao apne baare mein, tumhare project ke baare mein, aur ek problem kaise solve kiya. Yahan sab ready hai.
+
+## C.1 STAR format
+
+- S Situation - context kya tha
+- T Task - tumhe kya karna tha
+- A Action - tumne kya kiya (main part, 60% time)
+- R Result - kya improve hua, number ke saath
+
+45-60 second mein bolna hai. Result mein number ho to strong lagta hai.
+
+## C.2 Story 1 - Insurance OOP system
+
+- S: Training capstone - Excel se customers aur policies manage karni thi, code script form mein bikhra hua tha
+- T: Isko maintainable structure dena tha taaki naya field add karna aasan ho
+- A: insurance/ package banaya - Customer sirf data aur validation, Manager CRUD, alag exceptions module, policy ke liye abstract base class jisme premium() force hota hai
+- R: Naya policy type add karne par sirf ek subclass likhna padta hai, kai files chhedni nahi padti
+
+## C.3 Story 2 - JSON CRM
+
+- S: Customer records ko restart ke baad bhi rakhna tha, lekin server setup nahi tha
+- T: File based CRUD, safe load ke saath
+- A: CustomerManager par add/find/update/delete/save, customers.json storage, file missing ho to empty list, duplicate id par custom exception
+- R: Data persist hota hai; baad mein storage SQLite par switch karna interface change nahi maanga
+
+## C.4 Story 3 - SQL regression report
+
+- S: Validation queries Excel mein thi aur result manually compare hota tha
+- T: Repeatable automated check
+- A: queries.xlsx padha, DATE placeholder bind kiya, SQLite sample.db par parameterised query chalayi, validator old vs new compare karta hai, report.xlsx likhta hai
+- R: Manual checking ki jagah ek command; fail ka reason report mein row ke saath dikhta hai
+
+## C.5 Story 4 - RAG PDF chatbot
+
+- S: Private PDF se answer chahiye tha, fine-tuning mehnga aur update mushkil
+- T: Grounded answer, "document mein nahi hai" bhi bol sake
+- A: Chunk ~500 token with overlap, embed karke vector store, top-k retrieve, strict system prompt "answer only from context", DeepSeek aur Gemini ek hi client interface se, key .env mein
+- R: Document replace karte hi answer update; model context na mile to refuse karta hai, guess nahi
+
+## C.6 Story 5 - Chat API + scheduled job
+
+- S: Team ko LLM demo chahiye tha bina setup ke, aur ek report job roz chalani thi
+- T: Testable API aur bina laptop ke scheduled run
+- A: FastAPI /chat with Pydantic validation aur /docs; job script ek function, GitHub Actions cron + manual dispatch, artifact upload, Cloud Scheduler ke liye token-protected /jobs/run
+- R: Tester bina Postman /docs se test karta hai; job schedule par chalta hai, logic ek hi jagah
+
+## C.7 Story 6 - Data cleaning
+
+- S: CSV mein missing values, duplicates aur type mismatch tha
+- T: Analysis ke liye trustworthy dataset
+- A: pandas se load, column clean, dedupe on id, to_numeric errors="coerce", business validation, bad rows report, Excel export index=False
+- R: Clean step repeatable; bad data silently drop nahi hota, report mein dikhta hai
+
+## C.8 Weakness answer
+
+- "Pehle main lambi script likhta tha jisme sab kuch ek file mein tha. OOP week ke baad main classes plan karke package banata hoon. Ab code review mein structure par comment nahi aata, sirf logic par aata hai."
+
+## C.9 Resume walkthrough
+
+- Har line ke liye ready rakho: kya banaya, kaunsi tech, kitna data, kya result
+- "Python, pandas" likha hai to ek cleaning task batao
+- "FastAPI" likha hai to ek endpoint aur validation batao
+- "GCP" likha hai to ek service ka choice justify karo
+- Jo nahi kiya woh resume se hatao - warna cross-question par fasoge
+
+## C.10 "Tell me about yourself" - 3 line template
+
+- "Main Python developer hoon, last X saal se data aur automation ke projects par kaam kiya."
+- "Mera strongest project SQL regression pipeline hai - Excel queries ko SQLite par chalake automated report banata hai."
+- "Ab main backend aur LLM based automation par focus kar raha hoon, isliye FastAPI aur RAG par ye projects banaye."
+
+## C.11 Mock 30 minute
+
+- Min 0-5: Appendix A ka overview bolo
+- Min 5-10: Python core ke 5 question bina dekhe
+- Min 10-15: ch7 ka ek pandas task zubaani explain
+- Min 15-20: Story 3 (SQL regression)
+- Min 20-25: RAG pipeline whiteboard
+- Min 25-30: git - kya commit karte ho, kya nahi
+
+## C.12 Interview din
+
+- Neend, ek demo ek baar chalao, naya topic nahi
+- Carry: repo link, 3 stories, 2 questions for them
+- Stuck ho to: "Ye maine use nahi kiya, closest jo kiya woh X hai, approach Y hoti" - jhoot mat bolo
+- End mein poocho: team stack, first 90 days, success kaise measure hota hai
+- Baad mein: jo bhi poocha gaya likh lo, agli baar ke liye

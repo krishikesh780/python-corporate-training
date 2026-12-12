@@ -1,0 +1,666 @@
+==========================================================================
+            THE PYTHON INTERVIEW BOOK
+   Corporate Training -> Job Interview : Complete Preparation
+   Compiled from: week1-week6, quick_revision, interview_prep,
+                 Google Colab Notebooks, exercises, docs
+==========================================================================
+
+HOW TO USE THIS BOOK
+  Chapter 1-8  = theory + answers, read in order first time
+  Chapter 9    = project stories (STAR) - memorise 80%, not word by word
+  Chapter 10   = question bank - answer out loud, then check
+  Chapter 11   = 7 week schedule - the calendar, not theory
+  Every chapter ends with "SAY THIS" = the exact line to speak.
+
+GOLDEN RULE
+  Never say a tool name without saying what problem it solved.
+  Bad : "I know FastAPI."
+  Good: "I built /chat API in FastAPI so the LLM call had validation and /docs."
+
+
+==========================================================================
+CHAPTER 1 - PYTHON CORE
+==========================================================================
+
+1.1 TYPES
+  int, float, str, bool, None, list, tuple, set, dict
+  type(x) checks; int("5") casts; input() ALWAYS returns str.
+  Mutable  : list, dict, set, bytearray
+  Immutable: int, float, str, bool, tuple, frozenset
+
+  Why it matters: a mutable default argument is shared across calls.
+    def f(x, items=[]):   # BUG - same list every call
+    def f(x, items=None): # FIX
+        items = items or []
+
+1.2 OPERATORS
+  // floor division   7//2 -> 3
+  %  remainder        7%2  -> 1
+  ** power            2**10
+  == value compare    is identity compare
+  "a" == "a" True, but is compares memory -> use == for values, is for None.
+  Chain: 0 < n < 10 works.
+
+1.3 CONTROL FLOW
+  if / elif / else, for / while, break exits loop, continue skips iteration,
+  else on a loop runs only if no break.
+  Indentation is the block - no braces, 4 spaces.
+
+1.4 STRINGS
+  s[0], s[-1], s[1:4], s[::-1] reverse, s.upper(), s.split(","), ",".join(L)
+  f"name={name} age={age}"  -> readable formatting
+  str vs bytes: bytes for network/file binary, decode("utf-8") to text.
+  Always pass encoding="utf-8" in open().
+
+1.5 COLLECTIONS
+  list  []        ordered, mutable, duplicates ok
+  tuple ()        ordered, immutable -> hashable, can be dict key
+  set   {}        unique, unordered -> fast membership
+  dict  {k:v}     key-value, O(1) lookup
+  Complexity to say aloud: list search O(n), dict/set lookup O(1) average,
+  list append O(1), insert at front O(n).
+
+1.6 COMPREHENSIONS, GENERATORS
+  [x*2 for x in L if x > 0]                 list comp
+  {k: v for k, v in d.items()}              dict comp
+  (x*2 for x in L)                          generator - lazy, one pass
+  Generator vs list: memory. Generator for large/streaming data.
+
+1.7 FUNCTIONS
+  def f(a, b=2, *args, **kwargs)
+  *args  -> tuple of positional extras
+  **kwargs -> dict of keyword extras
+  Keyword-only after *: def f(a, *, flag=False)
+  Function is first-class: pass it as an argument (map/filter/sorted key).
+  Closure: inner function remembers outer variable.
+  Decorator: wraps a function to add behaviour (logging, timing, auth).
+    def log(fn):
+        def inner(*a, **k):
+            print("call", fn.__name__)
+            return fn(*a, **k)
+        return inner
+
+1.8 ERRORS
+  try / except SpecificError / except Exception / else / finally
+  finally ALWAYS runs -> cleanup (close file, release lock).
+  raise ValueError("bad age"), custom class MyError(Exception), assert for
+  sanity checks in dev only.
+  Never bare except: hides bugs. Log with logging, not print.
+
+SAY THIS
+  "Python is dynamically typed with mutable and immutable objects; I use dict
+   and set when I need O(1) lookup, tuple when data must stay fixed, and a
+   generator when the dataset is too large to hold in memory."
+
+
+==========================================================================
+CHAPTER 2 - OBJECT ORIENTED PYTHON
+==========================================================================
+
+2.1 BASICS
+  class Customer:               # blueprint
+      count = 0                 # class attribute - shared
+      def __init__(self, name, age):
+          self.name = name      # instance attribute - per object
+          self.age = age
+
+  self = the instance; Python passes it automatically.
+  __init__ = initialiser (not the constructor itself).
+
+2.2 FOUR PILLARS
+  Encapsulation : bundle data + methods; _protected, __private (name mangling)
+  Inheritance   : class Child(Parent): super().__init__(...)
+  Polymorphism  : same method name, different behaviour per class
+  Abstraction   : ABC + @abstractmethod forces subclasses to implement
+
+  from abc import ABC, abstractmethod
+  class BasePolicy(ABC):
+      @abstractmethod
+      def premium(self): ...
+
+2.3 MRO
+  Method Resolution Order = lookup order, C3 linearisation.
+  Child -> Parent -> object. super() follows MRO, not literally "parent".
+  Diamond problem: Python resolves it deterministically via MRO.
+
+2.4 DECORATORS ON METHODS
+  @property        -> attribute-style getter, computed value
+  @x.setter        -> validate before assignment
+  @classmethod     -> receives cls, alternative constructor
+  @staticmethod    -> no self/cls, plain utility inside class
+  @dataclass       -> auto __init__, __repr__, __eq__ (less boilerplate)
+
+2.5 DUNDERS
+  __str__  user-friendly print
+  __repr__ developer/debug representation
+  __eq__   custom equality
+  __len__  len(obj)
+  __enter__ / __exit__ -> context manager (with statement)
+
+2.6 COMPOSITION vs INHERITANCE
+  is-a -> inheritance (Manager is an Employee)
+  has-a -> composition (Manager has a list of Customers)
+  Prefer composition: less coupling. Say this in interviews - it shows depth.
+
+SAY THIS
+  "In my insurance project, Customer held only data and validation, Manager
+   did the CRUD on a collection. That is encapsulation plus composition; I
+   used ABC for the base policy so every policy type had to implement premium
+   calculation."
+
+
+==========================================================================
+CHAPTER 3 - FILES, ERRORS, DATA WITH PANDAS
+==========================================================================
+
+3.1 FILES
+  open(path, "r", encoding="utf-8")   read
+  open(path, "w")                     overwrite
+  open(path, "a")                     append
+  with open(...) as f:                closes even on error  <- always use
+  f.read() whole, f.readline() one line, f.readlines() list of lines
+  json.load / json.dump for JSON; csv module for CSV.
+
+3.2 PATHS
+  os.path.join("data", "file.csv")    portable separator
+  from pathlib import Path
+  Path("data").mkdir(exist_ok=True)
+  p.exists(), p.suffix, p.stem, p.glob("*.csv")
+
+3.3 PANDAS
+  import pandas as pd
+  df = pd.read_csv("file.csv", encoding="utf-8")
+  df.head(), df.info(), df.describe(), df.shape, df.columns
+  Select:   df["col"],  df[["a","b"]],  df[df["age"] > 25]
+  loc : label based, inclusive  -> df.loc[0:5, "name"]
+  iloc: position based, exclusive -> df.iloc[0:5, 0:2]
+  Missing:  df.isnull().sum(), fillna(0), dropna()
+  Group:    df.groupby("dept")["salary"].mean()
+  Multi agg: df.groupby("dept").agg({"salary": ["mean","max"]})
+  Join:     pd.merge(a, b, on="id", how="left")
+  Sort:     df.sort_values("salary", ascending=False)
+  Export:   df.to_excel("out.xlsx", index=False), df.to_csv(...)
+  New col:  df["bonus"] = df["salary"] * 0.1
+
+3.4 NUMPY (Colab Day10 / ML Day1)
+  np.array is homogeneous and vectorised -> much faster than a list loop.
+  a.shape, a.dtype, a.reshape(2,3), a[0], a[:, 1], a * 2 (broadcast)
+  axis=0 down rows, axis=1 across columns - be ready for this question.
+  np.mean/sum/std, np.where(cond, a, b)
+
+3.5 ETL PATTERN (most common interview task)
+  extract  -> read CSV/Excel/DB
+  transform-> clean, cast types, dedupe, validate
+  load     -> write to DB / report file
+  Speak it as 3 steps, then name your tools: pandas + sqlite3 + openpyxl.
+
+SAY THIS
+  "I load with pandas, validate with asserts and a typed except block, write
+   a report with to_excel(index=False). Files are always opened with 'with'
+   and utf-8 so the handle closes even if parsing fails."
+
+
+==========================================================================
+CHAPTER 4 - SQL AND DATA
+==========================================================================
+
+4.1 EXECUTION ORDER (the answer that impresses)
+  FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY -> LIMIT
+  Because of this, WHERE cannot use an aggregate; HAVING can.
+
+4.2 CORE
+  SELECT col, COUNT(*) FROM t WHERE cond GROUP BY col HAVING COUNT(*) > 1
+  ORDER BY col DESC LIMIT 10
+  DISTINCT, BETWEEN, IN, LIKE 'A%', IS NULL, COALESCE
+  Aggregate: COUNT, SUM, AVG, MIN, MAX
+
+4.3 JOINS
+  INNER: matching only
+  LEFT : keep left rows, NULL right
+  RIGHT / FULL OUTER
+  Self join: employee -> manager_id
+
+4.4 KEYS & INDEX
+  Primary key : unique + not null, one per table
+  Foreign key : references another table's PK, enforces integrity
+  Index       : speeds lookup, costs write space/time
+  In my week5 project the primary key was policy_number.
+
+4.5 WINDOW FUNCTION (senior signal)
+  SELECT *, ROW_NUMBER() OVER (PARTITION BY policy ORDER BY date DESC) rn
+  FROM claims;
+  Then filter rn = 1 -> latest row per policy (dedup pattern).
+
+4.6 PYTHON + DB
+  import sqlite3
+  con = sqlite3.connect("sample.db")
+  cur = con.execute("SELECT * FROM customers WHERE age > ?", (25,))
+  rows = cur.fetchall()
+  con.commit(); con.close()
+  Placeholders ? - never f-string SQL (SQL injection).
+  pandas shortcut: pd.read_sql_query(sql, con)
+
+4.7 TRAPS
+  DELETE vs TRUNCATE vs DROP: rows / all rows fast / table itself
+  COUNT(*) counts rows, COUNT(col) skips NULL
+  NULL comparisons need IS NULL, never = NULL
+  DISTINCT + COUNT(DISTINCT col) for unique count
+
+SAY THIS
+  "In the regression project I read SQL from Excel, replaced a DATE
+   placeholder, ran it on SQLite with parameter binding, compared old vs new
+   output and wrote an Excel report - so the pipeline is repeatable, not
+   manual checks."
+
+
+==========================================================================
+CHAPTER 5 - APIs AND BACKEND
+==========================================================================
+
+5.1 HTTP
+  GET read | POST create | PUT replace | PATCH partial | DELETE remove
+  Status: 200 ok, 201 created, 400 bad request, 401 unauthenticated,
+          403 forbidden, 404 not found, 422 validation, 500 server error
+  REST naming: /customers, /customers/12 (noun, no verbs, plural)
+  Headers carry auth and content-type; JSON body carries data.
+
+5.2 FASTAPI
+  from fastapi import FastAPI
+  from pydantic import BaseModel
+
+  class ChatIn(BaseModel):
+      message: str
+
+  app = FastAPI()
+
+  @app.post("/chat")
+  def chat(body: ChatIn):
+      return {"reply": ask_llm(body.message)}
+
+  Key points to say:
+   - Pydantic validates the body automatically -> bad input = 422 for free
+   - /docs gives interactive Swagger UI -> testers need no Postman
+   - path param /items/{id}, query param ?limit=10, body for objects
+   - def = threadpool, async def = event loop -> use async for I/O (LLM/DB)
+   - HTTPException(status_code=404, detail="not found")
+   - Depends() for shared logic (auth check, db session)
+
+5.3 FLASK (compare question)
+  @app.route("/chat", methods=["POST"])
+  request.get_json(), jsonify({...})
+  Flask simpler and sync by default; FastAPI has validation, async, docs.
+
+5.4 AUTH
+  API key  : simple header token, good for server-to-server / scheduler
+  JWT      : signed token with claims, stateless, for users
+  OAuth    : third-party delegated login
+  Store secrets in .env, never in code/repo; compare with secrets.compare_digest.
+
+5.5 DEPLOY
+  Dockerfile: FROM python:3.12-slim, COPY, RUN pip install, CMD uvicorn
+  Cloud Run: container -> HTTPS URL, scales to zero, env vars from console.
+  Render/Railway: same idea, quicker for demos.
+
+5.6 CORS + BASIC PRODUCTION
+  CORS only if browser frontend calls the API.
+  Timeouts and retries on external LLM calls; log request id; never echo keys.
+
+SAY THIS
+  "My /chat endpoint takes a validated Pydantic body, calls the model, and
+   returns JSON. Validation happens before my code runs, and /docs lets a
+   tester hit it without any setup."
+
+
+==========================================================================
+CHAPTER 6 - CLOUD (GCP) AND AUTOMATION
+==========================================================================
+
+6.1 COMPUTE CHOICES
+  Compute Engine : full VM, you manage OS -> heavy/legacy
+  Cloud Run      : container, autoscale, scale to zero -> default choice
+  Cloud Functions: single function, event driven, small tasks
+  GKE            : Kubernetes, many services, complex orchestration
+  App Engine     : PaaS, less control, older stack
+
+6.2 STORAGE / DB
+  Cloud Storage : files, objects, buckets (CSV, PDF, images)
+  Cloud SQL     : managed MySQL/Postgres -> relational OLTP, row-level writes
+  BigQuery      : warehouse, columnar, analytics on huge data -> OLAP
+  Firestore     : document, mobile/realtime
+  Choose by: transactional vs analytical, size, cost, latency.
+
+6.3 BIGQUERY
+  dataset -> table; load CSV, or bq load / client library.
+  Partition by DATE (prunes scan), cluster by column (finer pruning).
+  Cost = bytes scanned -> always SELECT only needed columns, add WHERE on
+  partition key, preview with LIMIT.
+  ELT in SQL: staging table -> dedupe with ROW_NUMBER -> curated table.
+
+6.4 SCHEDULING / TRIGGERS (project6)
+  cron format: minute hour day month weekday  -> 0 6 * * 1 = Mon 06:00 UTC
+  GitHub Actions: on.schedule cron + workflow_dispatch (manual run),
+    job = checkout -> setup-python -> pip install -> run script -> upload
+    artifact; secrets via repo Settings -> Secrets.
+  Cloud Scheduler: HTTP target -> POST /jobs/run with a secret header,
+    retries + timezone + logs. Same job code, two schedulers.
+  Idempotency: running twice must not duplicate data - key point.
+
+6.5 MONITORING
+  Logs, error rate alert, retry with backoff, dead letter for failures,
+  timezone awareness (UTC in cron, local in report).
+
+SAY THIS
+  "The job script is one function with a report output; GitHub Actions runs
+   it on cron and manually, Cloud Scheduler can hit the same logic over HTTP
+   with a token header, so the logic is not locked to one platform."
+
+
+==========================================================================
+CHAPTER 7 - AI / LLM TRACK
+==========================================================================
+
+7.1 VOCABULARY
+  token, context window, temperature (0 deterministic - 1 creative),
+  prompt, completion, embedding (vector of meaning), vector DB,
+  hallucination, latency, cost per 1K tokens, rate limit.
+
+7.2 PROMPT ENGINEERING
+  role + task + constraints + format + examples.
+  "Answer only from the context below. If the answer is not in the context,
+   say: not found in the document."
+  Few-shot: give 2-3 input->output examples for format control.
+  Ask for JSON explicitly and validate it in code.
+
+7.3 RAG (the main pipeline to draw)
+  1 chunk documents (~500 tokens, overlap 50-100)
+  2 embed chunks -> store in vector DB
+  3 user question -> embed -> similarity search -> top k chunks
+  4 prompt = instructions + retrieved chunks + question
+  5 LLM answer + cite source
+  Why overlap: a sentence split across chunks still gets retrieved.
+  Why not fine-tune first: private/frequently changing docs -> RAG is cheap
+  and instantly updatable; fine-tuning teaches style, not fresh facts.
+
+7.4 RAG FAILURE MODES (strong answers)
+  Wrong chunk retrieved -> better chunking, metadata filter, rerank.
+  Hallucination -> strict context prompt + "not found" path + citation.
+  Too much context -> truncation, cost -> retrieve fewer/precise chunks.
+  No evaluation -> keep 10 Q/A pairs as a regression test for the bot.
+
+7.5 AGENTS
+  Chain: fixed steps. Agent: model chooses tools in a loop until done.
+  Tool/function calling: you give JSON schema of tools, model returns the
+  call, your code executes it and returns the result.
+  Risk: loops, cost, wrong tool -> cap iterations, validate arguments.
+
+7.6 APIS
+  DeepSeek / OpenAI style: POST with Authorization: Bearer <key>, JSON
+  messages list, read choices[0].message.content.
+  Gemini: google-genai client, model name + contents.
+  Always: key in .env, timeout, retry on 429/5xx, log token usage.
+  Streaming: server sends chunks -> better perceived latency.
+
+7.7 MULTILINGUAL (Gulf/Arabic example)
+  lang param, separate system prompt per language, keep retrieval in the
+  document language, test both directions.
+
+SAY THIS
+  "RAG is retrieve then generate: chunk the PDF, embed it, pull the top
+   chunks for the question, and prompt the model to answer only from that
+   context. That keeps answers grounded and the content editable without
+   retraining."
+
+
+==========================================================================
+CHAPTER 8 - GIT, CI, AND PROFESSIONAL HABITS
+==========================================================================
+
+8.1 GIT
+  git init -b main
+  git status, git add -A, git commit -m "msg", git push -u origin main
+  git pull, git log --oneline, git diff, git checkout -b feature/x
+  Branch -> PR -> review -> merge. Commit small, message in present tense.
+
+8.2 NEVER COMMIT
+  .env, keys, venv, __pycache__, data dumps, generated reports
+  .gitignore covers all of these. If a secret leaked: rotate the key first,
+  then clean history - do not just delete the line.
+
+8.3 CI
+  CI = every push runs tests/lint automatically -> catch breakage before merge.
+  Minimal pipeline: checkout -> setup python -> pip install -> run tests.
+  Add matrix python versions for libraries.
+
+8.4 CODE HABITS INTERVIEWERS NOTICE
+  typed except + logging, functions < ~30 lines, no duplicated blocks,
+  docstring on public functions, config from env, clear names,
+  one responsibility per module (week4 project3 package layout).
+
+SAY THIS
+  "I keep secrets in .env which is gitignored, and my CI only installs,
+   tests and reports - so a broken commit is caught before it reaches main."
+
+
+==========================================================================
+CHAPTER 9 - PROJECT STORIES (STAR)
+==========================================================================
+
+Use STAR: Situation, Task, Action, Result. 45-60 seconds each.
+
+STORY 1 - Insurance OOP system (week4/day5/project3)
+  S: Training capstone - manage customers and policies from Excel.
+  T: Move from script to maintainable OOP code.
+  A: Package layout insurance/ with Customer (data+validation), Manager
+     (CRUD), exceptions, utils; abstract base for policy premium.
+  R: Adding a field or policy type touches one class, not five scripts.
+
+STORY 2 - JSON CRM (week5/project4)
+  S: Needed persisted customer records without a server.
+  T: CRUD with file storage.
+  A: CustomerManager add/find/update/delete/save on customers.json, typed
+     exceptions, safe load when file missing.
+  R: Data survives restart; same interface later swapped to SQLite.
+
+STORY 3 - SQL regression report (week5/Project5)
+  S: Queries lived in Excel and results were checked by hand.
+  T: Automate repeatable validation.
+  A: Read queries.xlsx, bind DATE parameter, execute on SQLite sample.db,
+     validator compares old vs new, write report.xlsx.
+  R: Regression run went from manual to one command; failures visible in the
+     report instead of being missed.
+
+STORY 4 - RAG PDF chatbot (week6/project1)
+  S: Need answers from private PDFs without fine-tuning.
+  T: Grounded, low-cost answers.
+  A: chunk + embed + retrieve + strict "answer only from context" prompt,
+     DeepSeek/Gemini behind one client, key in .env.
+  R: Sources editable instantly; bot refuses when context is missing.
+
+STORY 5 - Chat API + scheduled automation (week6/project2 + 6)
+  S: Demo LLM for others and run a job on schedule.
+  T: Simple, testable delivery.
+  A: FastAPI /chat with Pydantic + /docs; job script run by GitHub Actions
+     cron + manual dispatch, optional webhook, artifacts kept.
+  R: Anyone can test via /docs; the job runs without a laptop staying on.
+
+STORY 6 - Data cleaning with pandas (week3/week5)
+  S: Messy CSV with missing values and duplicates.
+  T: Trustworthy dataset for analysis.
+  A: pandas read, dtype casting, fillna/dropna, dedupe, validation asserts,
+     export to Excel.
+  R: Repeatable clean step; bad rows reported, not silently dropped.
+
+WEAKNESS ANSWER (be honest, then show fix)
+  "I used to write long scripts with no structure; after the OOP week I split
+   code into packages and now I plan the classes before writing."
+
+
+==========================================================================
+CHAPTER 10 - QUESTION BANK (answer aloud, then check)
+==========================================================================
+
+PYTHON (30)
+  1  list vs tuple vs set vs dict
+  2  is vs ==
+  3  mutable default argument bug
+  4  shallow vs deep copy
+  5  *args vs **kwargs
+  6  lambda, map vs filter
+  7  list comp vs generator
+  8  decorator with example
+  9  closure
+  10 try/except/else/finally order
+  11 custom exception
+  12 GIL - one line answer
+  13 pass by object reference
+  14 str vs bytes
+  15 f-string vs format
+  16 slicing negative step
+  17 deep vs shallow in nested dict
+  18 __name__ == "__main__"
+  19 module vs package
+  20 pip vs venv
+  21 time complexity of dict lookup
+  22 memory of generator
+  23 sort vs sorted, key= function
+  24 zip, enumerate use
+  25 any vs all
+  26 global vs local scope
+  27 recursion + base case
+  28 static method use case
+  29 dataclass benefit
+  30 how to profile slow code
+
+OOP (12)
+  1 four pillars with example
+  2 inheritance vs composition
+  3 MRO / super()
+  4 __str__ vs __repr__
+  5 @property why
+  6 @classmethod vs @staticmethod
+  7 ABC purpose
+  8 encapsulation with __
+  9 method overriding vs overloading
+  10 when NOT to use inheritance
+  11 __eq__ and hashing
+  12 context manager protocol
+
+DATA / PANDAS / NUMPY (12)
+  1 loc vs iloc
+  2 handle missing values
+  3 groupby + agg
+  4 merge vs join vs concat
+  5 vectorisation benefit
+  6 broadcasting
+  7 axis=0 vs 1
+  8 read large CSV in chunks
+  9 copy vs view warning
+  10 apply vs map vs vectorised
+  11 duplicate rows removal
+  12 export with/without index
+
+SQL (15)
+  1 execution order
+  2 WHERE vs HAVING
+  3 joins with example
+  4 primary vs foreign key
+  5 index pros/cons
+  6 DELETE vs TRUNCATE vs DROP
+  7 COUNT(*) vs COUNT(col)
+  8 ROW_NUMBER dedup
+  9 subquery vs join
+ 10 NULL handling
+ 11 GROUP BY multiple columns
+ 12 SQL injection fix
+ 13 transaction / commit / rollback
+ 14 SQLite vs MySQL vs BigQuery
+ 15 explain a slow query
+
+API / BACKEND (12)
+  1 GET vs POST
+  2 status codes 400/401/403/404/422/500
+  3 REST naming
+  4 FastAPI vs Flask
+  5 Pydantic role
+  6 async def why
+  7 path vs query vs body
+  8 auth: key vs JWT vs OAuth
+  9 CORS
+ 10 error handling in API
+ 11 Dockerfile basics
+ 12 deploy on Cloud Run steps
+
+CLOUD / AUTOMATION (10)
+  1 Cloud Run vs Functions vs GKE
+  2 Cloud SQL vs BigQuery
+  3 BigQuery partition vs cluster
+  4 reduce BigQuery cost
+  5 cron syntax
+  6 GitHub Actions job steps
+  7 secrets in Actions
+  8 Cloud Scheduler trigger
+  9 idempotency
+ 10 logs + alerting
+
+AI / LLM (15)
+  1 token, context window
+  2 temperature
+  3 hallucination + fix
+  4 RAG pipeline steps
+  5 RAG vs fine-tuning
+  6 chunk size + overlap
+  7 embedding / vector search
+  8 vector DB choice
+  9 agent vs chain
+  10 function/tool calling
+ 11 prompt injection risk
+ 12 evaluate a RAG bot
+ 13 streaming response
+ 14 cost/rate limit handling
+ 15 multilingual bot design
+
+BEHAVIOURAL (8)
+  1 tell me about yourself
+  2 why this role / company
+  3 hardest bug you fixed
+  4 conflict with teammate
+  5 missed deadline
+  6 how you learn a new tool
+  7 weakness + fix
+  8 questions for us
+
+
+==========================================================================
+CHAPTER 11 - 7 WEEK CALENDAR (summary)
+==========================================================================
+
+  W1 Python core        -> cheat sheet 1, day1-5 demos
+  W2 OOP + files        -> refactor week4 project3, explain classes
+  W3 Data + SQL         -> CSV -> pandas -> SQLite ETL script
+  W4 Backend + APIs     -> FastAPI /chat running + /docs test
+  W5 Cloud + tools      -> project6 job + workflow walkthrough
+  W6 AI / LLM           -> RAG demo + architecture page
+  W7 Revision + mocks   -> 2 mocks, 50 rapid fire, STAR stories
+
+  Daily: 20 revise / 60 topic / 40 speak answers / 20 write notes
+  Weekly: 1 cheat sheet + 1 script + 1 recorded 5-min answer
+  Full day-wise detail: PLAN_7_WEEK.txt
+
+
+==========================================================================
+CHAPTER 12 - INTERVIEW DAY
+==========================================================================
+
+  Before  : sleep, run one demo once (not study new topics)
+  Carry   : repo link, 3 STAR stories, 2 questions for them
+  Opening : one line on who you are, one line on strongest project
+  If stuck: "I have not used that yet; closest thing I did was X, and I would
+             approach it as Y." Never invent a tool you never touched.
+  Close   : ask about team, stack, and first 90 days
+  After   : write down every question asked -> add to this book
+
+  Repo: github.com/krishikesh780/python-corporate-training
+
+==========================================================================
+END
+==========================================================================

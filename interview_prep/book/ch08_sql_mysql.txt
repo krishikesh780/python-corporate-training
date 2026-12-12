@@ -1,0 +1,263 @@
+# Chapter 8 - SQL aur Database
+
+SQL interview ka wo part hai jahan se pata chalta hai ki candidate data ke saath kaam kiya hai ya nahi.
+
+## 8.1 Execution order - pehla jawab
+
+SQL likhne ka order aur chalne ka order alag hai:
+
+```
+FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY -> LIMIT
+```
+
+- Isliye WHERE mein aggregate (SUM, COUNT) nahi chalta - group banne se pehle WHERE chalta hai
+- HAVING group banne ke baad chalta hai, isliye aggregate allowed
+- SELECT alias ORDER BY mein chal jata hai, WHERE mein nahi
+
+> SAY THIS: "SQL ka logical execution order FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT hai. Isi wajah se aggregate condition WHERE mein nahi, HAVING mein likhi jati hai."
+
+## 8.2 Basic query
+
+```sql
+SELECT dept, COUNT(*) AS total, AVG(salary) AS avg_salary
+FROM employees
+WHERE status = 'active'
+GROUP BY dept
+HAVING COUNT(*) > 2
+ORDER BY avg_salary DESC
+LIMIT 5;
+```
+
+- DISTINCT - unique rows
+- BETWEEN - range inclusive
+- IN - list mein
+- LIKE 'A%' - A se shuru, '%a' - a par khatam
+- IS NULL / IS NOT NULL
+
+## 8.3 Joins
+
+```sql
+-- inner: dono mein match
+SELECT c.name, p.policy_no
+FROM customers c
+JOIN policies p ON p.customer_id = c.id;
+
+-- left: saare customers, policy na ho to NULL
+SELECT c.name, p.policy_no
+FROM customers c
+LEFT JOIN policies p ON p.customer_id = c.id;
+
+-- unmatched dhoondhna
+SELECT c.name
+FROM customers c
+LEFT JOIN policies p ON p.customer_id = c.id
+WHERE p.customer_id IS NULL;
+```
+
+| Join | Result |
+|---|---|
+| INNER | sirf matching |
+| LEFT | left ke saare + match |
+| RIGHT | right ke saare |
+| FULL | dono ke saare |
+| CROSS | cartesian product |
+| SELF | same table, jaise employee->manager |
+
+## 8.4 Keys aur index
+
+- Primary key - unique + not null, ek per table, usually id
+- Foreign key - dusri table ki primary key ka reference, integrity
+- Unique key - unique but null allow
+- Index - lookup speed, write cost + storage
+
+```sql
+CREATE TABLE policies (
+    policy_no   TEXT PRIMARY KEY,
+    customer_id INTEGER NOT NULL,
+    premium     REAL,
+    start_date  DATE,
+    FOREIGN KEY (customer_id) REFERENCES customers(id)
+);
+
+CREATE INDEX idx_customer ON policies(customer_id);
+```
+
+> TRAP: index har column par laga dena. Index read fast karta hai lekin har insert/update par update hota hai. Sirf WHERE/JOIN/ORDER wale columns par laga.
+
+## 8.5 Aggregate aur group by
+
+```sql
+SELECT dept, COUNT(*) AS cnt
+FROM employees
+GROUP BY dept;
+
+SELECT dept, gender, COUNT(*) AS cnt
+FROM employees
+GROUP BY dept, gender;
+
+SELECT COUNT(*) AS rows_total,
+       COUNT(col) AS non_null,
+       COUNT(DISTINCT dept) AS unique_depts
+FROM employees;
+```
+
+- COUNT(*) rows ginta hai, COUNT(col) NULL skip karta hai
+- GROUP BY ke baad SELECT mein sirf grouped column ya aggregate allowed
+
+## 8.6 Window function - senior signal
+
+```sql
+-- har policy ka latest claim
+SELECT *
+FROM (
+    SELECT c.*,
+           ROW_NUMBER() OVER (PARTITION BY policy_no ORDER BY claim_date DESC) AS rn
+    FROM claims c
+) t
+WHERE rn = 1;
+
+-- group ke andar rank
+SELECT dept, name, salary,
+       RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS rnk
+FROM employees;
+```
+
+| Function | Kaam |
+|---|---|
+| ROW_NUMBER | 1,2,3 - duplicate ho to bhi unique |
+| RANK | tie par same rank, phir gap |
+| DENSE_RANK | tie par same rank, gap nahi |
+| SUM() OVER | running total |
+| LAG / LEAD | previous / next row |
+
+## 8.7 Subquery aur CTE
+
+```sql
+-- subquery
+SELECT name FROM employees
+WHERE salary > (SELECT AVG(salary) FROM employees);
+
+-- CTE - readable
+WITH dept_avg AS (
+    SELECT dept, AVG(salary) AS avg_sal
+    FROM employees GROUP BY dept
+)
+SELECT e.name, e.dept, e.salary
+FROM employees e
+JOIN dept_avg d ON d.dept = e.dept
+WHERE e.salary > d.avg_sal;
+```
+
+## 8.8 NULL handling
+
+```sql
+SELECT * FROM employees WHERE manager_id IS NULL;   -- correct
+-- WHERE manager_id = NULL   -- galat, kabhi match nahi karega
+SELECT COALESCE(salary, 0) FROM employees;
+SELECT IFNULL(dept, 'Unknown') FROM employees;      -- MySQL
+```
+
+> TRAP: NULL = NULL false hota hai. Comparison IS NULL se, aur arithmetic mein COALESCE lagao warna poora result NULL ho jata hai.
+
+## 8.9 Python + DB
+
+```python
+import sqlite3
+
+con = sqlite3.connect("sample.db")
+cur = con.cursor()
+
+cur.execute("""
+    CREATE TABLE IF NOT EXISTS customers (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        age INTEGER
+    )
+""")
+
+# parameterised - SQL injection safe
+cur.execute("INSERT INTO customers (name, age) VALUES (?, ?)", ("Rishi", 28))
+con.commit()
+
+cur.execute("SELECT * FROM customers WHERE age > ?", (25,))
+for row in cur.fetchall():
+    print(row)
+
+con.close()
+```
+
+```python
+# pandas ke saath
+import pandas as pd
+df = pd.read_sql_query("SELECT * FROM customers", con)
+df.to_sql("customers", con, if_exists="replace", index=False)
+```
+
+> TRAP: f-string se SQL banana. cur.execute(f"... WHERE name='{name}'") - SQL injection. Placeholder ? ya %s use karo, driver escape karta hai.
+
+## 8.10 Transaction
+
+```python
+try:
+    cur.execute("UPDATE accounts SET bal = bal - 100 WHERE id = 1")
+    cur.execute("UPDATE accounts SET bal = bal + 100 WHERE id = 2")
+    con.commit()
+except Exception:
+    con.rollback()
+    raise
+```
+
+- ACID - Atomicity, Consistency, Isolation, Durability
+- Commit ke bina data persist nahi
+- Error par rollback, warna half update reh jayega
+
+## 8.11 DELETE vs TRUNCATE vs DROP
+
+| Command | Kya karta | Rollback | Speed |
+|---|---|---|---|
+| DELETE | rows, WHERE ke saath | haan | slow |
+| TRUNCATE | saari rows | nahi (mostly) | fast |
+| DROP | table hi hata | nahi | instant |
+
+## 8.12 SQLite vs MySQL vs BigQuery
+
+| | SQLite | MySQL | BigQuery |
+|---|---|---|---|
+| Type | file based | server RDBMS | warehouse |
+| Best | local script/test | app backend | analytics, huge data |
+| Concurrency | weak | strong | strong (read heavy) |
+| Cost | free | server | bytes scanned |
+
+## 8.13 Slow query kaise theek karoge
+
+- EXPLAIN se plan dekho (full scan ya index)
+- WHERE/JOIN column par index
+- SELECT * hatao, sirf needed column
+- Partition/filter add karo
+- Subquery ki jagah join ya CTE, aur bade table ko chhota pehle filter karo
+
+## 8.14 Interview questions
+
+Q1. WHERE vs HAVING?
+A. WHERE rows par group se pehle, HAVING group ke baad aggregate par.
+
+Q2. Primary vs foreign key?
+A. Primary unique + not null identifier, foreign key dusri table ke primary key ka reference.
+
+Q3. Index kyun use karte ho, nuksan kya?
+A. Read fast, lekin storage aur write cost. Isliye selective columns par.
+
+Q4. COUNT(*) vs COUNT(col)?
+A. COUNT(*) saari rows, COUNT(col) NULL skip.
+
+Q5. Duplicate latest row kaise laoge?
+A. ROW_NUMBER() OVER (PARTITION BY key ORDER BY date DESC) aur filter rn=1.
+
+Q6. SQL injection kaise rokte ho?
+A. Parameterised query (? placeholder), input validation, DB user ko minimum permission.
+
+Q7. DELETE vs TRUNCATE?
+A. DELETE row wise with WHERE aur rollback, TRUNCATE saara table fast, generally rollback nahi.
+
+Q8. NULL = NULL ka result?
+A. Unknown, isliye false. IS NULL use karo.

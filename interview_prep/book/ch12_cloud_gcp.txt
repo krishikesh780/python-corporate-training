@@ -1,0 +1,146 @@
+# Chapter 12 - Cloud aur GCP
+
+Cloud ka sawal aata hai to "kaunsa service kab use karna hai" ka jawab do, service ka naam ratna nahi.
+
+## 12.1 Compute options
+
+| Service | Kya | Kab |
+|---|---|---|
+| Compute Engine | full VM, OS aapka | legacy app, custom kernel, lift-shift |
+| Cloud Run | container, autoscale, scale to zero | API, web app - default choice |
+| Cloud Functions | single function, event driven | chhota trigger job |
+| GKE | Kubernetes | kai services, complex orchestration |
+| App Engine | PaaS | simple web app, standard runtime |
+
+> SAY THIS: "Simple API ke liye Cloud Run - container chalao, HTTPS URL mil jata hai, traffic na ho to zero tak scale ho jata hai. VM sirf tab jab OS level control chahiye."
+
+## 12.2 Storage aur database
+
+| Service | Type | Use |
+|---|---|---|
+| Cloud Storage | object (bucket) | file, CSV, PDF, image, backup |
+| Cloud SQL | managed MySQL/Postgres | app ka transactional DB |
+| BigQuery | warehouse (columnar) | analytics, huge data, reporting |
+| Firestore | document | mobile/realtime sync |
+| Memorystore | Redis | cache, session |
+| Pub/Sub | messaging | event pipeline |
+
+- Transaction chahiye (row insert/update) -> Cloud SQL
+- Lakhs crore rows par aggregation -> BigQuery
+- File rakhna hai -> Cloud Storage
+
+## 12.3 BigQuery
+
+```sql
+-- dataset.table
+SELECT dept, COUNT(*) AS cnt
+FROM `project.dataset.employees`
+WHERE DATE(join_date) >= '2026-01-01'
+GROUP BY dept
+ORDER BY cnt DESC
+LIMIT 10;
+```
+
+- Dataset = folder, Table = data, Project = top level
+- Partition by DATE - sirf us din ka data scan hota hai
+- Cluster by column - andar block sorting, filter fast
+- Cost = bytes scanned, storage ka alag charge
+
+```sql
+CREATE TABLE `project.dataset.emp_part`
+PARTITION BY join_date
+CLUSTER BY dept
+AS SELECT * FROM `project.dataset.employees`;
+```
+
+> TRAP: SELECT * analytics query mein. Columnar store hai, poore column scan hote hain - cost badh jata hai. Sirf needed columns aur partition filter do.
+
+## 12.4 BigQuery cost kam karne ke tarike
+
+- SELECT * nahi, specific columns
+- Partition column par WHERE
+- LIMIT se preview (though LIMIT scan kam nahi karta - dry run se check karo)
+- Preview/table sample se test, phir poora query
+- Repeated query -> saved view ya materialised table
+- Streaming insert avoid, batch load sasta
+
+## 12.5 ETL/ELT pattern
+
+```
+Cloud Storage (raw CSV) -> BigQuery staging -> SQL dedupe/clean -> curated table
+                                     |
+                                 Power BI / Looker report
+```
+
+```sql
+-- staging se dedupe karke curated
+MERGE `project.dataset.curated` T
+USING (
+  SELECT * FROM (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY updated_at DESC) rn
+    FROM `project.dataset.staging`
+  ) WHERE rn = 1
+) S
+ON T.id = S.id
+WHEN MATCHED THEN UPDATE SET name = S.name, salary = S.salary
+WHEN NOT MATCHED THEN INSERT (id, name, salary) VALUES (S.id, S.name, S.salary);
+```
+
+- ELT = load raw pehle, transform SQL mein (warehouse ki power use karo)
+- Idempotent MERGE - dobara chalane par duplicate nahi
+
+## 12.6 Power BI (data role ke liye)
+
+- Power Query - data import + clean (ETL layer)
+- Data model - tables + relationships (star schema)
+- Measure - DAX calculation context ke saath, e.g. Total Sales
+- Calculated column - row level, model mein store hota hai
+- Report - visual, filter, slicer
+
+```dax
+Total Sales = SUM(Sales[Amount])
+Sales LY = CALCULATE([Total Sales], SAMEPERIODLASTYEAR('Date'[Date]))
+```
+
+- Measure vs calculated column: measure query time par, column refresh par store
+- Star schema: fact table (transactions) + dimension tables (customer, date)
+
+> SAY THIS: "Power BI mein cleaning Power Query mein karta hoon, model star schema rakhta hoon, aur aggregation measures se - kyunki measure query time par calculate hota hai aur file halki rehti hai."
+
+## 12.7 Monitoring aur alerting
+
+- Cloud Logging - structured log, run id ke saath
+- Cloud Monitoring - error rate, latency, job failure alert
+- Alert policy - email/Slack par notify
+- Retry - transient error (429/5xx) par backoff, permanent error par alert
+
+## 12.8 Security basics
+
+- Service account with minimum role (least privilege)
+- Key JSON ko repo mein mat rakho, workload identity better
+- Bucket public mat karo
+- Secret Manager se key, code mein nahi
+- VPC/firewall - DB public internet par na ho
+
+## 12.9 Interview questions
+
+Q1. Cloud Run vs Functions?
+A. Run poora container (koi bhi language/framework), Functions ek function event par. Run zyada flexible.
+
+Q2. Cloud SQL vs BigQuery?
+A. Cloud SQL OLTP transactional row operations ke liye, BigQuery OLAP analytics ke liye.
+
+Q3. Partition vs cluster?
+A. Partition table ko alag segments mein todta hai (date), cluster andar sort karta hai. Dono scan kam karte hain.
+
+Q4. BigQuery cost kaise kam karoge?
+A. Column select, partition filter, dry run, batch load, materialised table.
+
+Q5. File kahan rakhoge?
+A. Cloud Storage bucket, phir BigQuery/DB mein load.
+
+Q6. Secret kaise store karoge?
+A. Secret Manager ya env var, service account minimum role; repo mein kabhi nahi.
+
+Q7. Job fail ho to?
+A. Logs dekho, transient ho to retry, alert set karo, idempotent rakho taaki rerun safe ho.

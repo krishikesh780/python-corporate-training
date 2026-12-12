@@ -1,0 +1,7 @@
+# PDF book build only (interview_prep/Python_Interview_Book.pdf)
+#   pip install -r requirements-book.txt
+#   python tools/build_book_pdf.py
+reportlab>=4.0
+
+# Optional: read the generated PDF back for page-count check
+# pypdf>=4.0
