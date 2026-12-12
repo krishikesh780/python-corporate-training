@@ -167,14 +167,62 @@ class CustomerManager:
 
 > SAY THIS: "Customer mein sirf data aur validation rakha, Manager mein CRUD - encapsulation plus composition. ABC se base policy banayi taaki har policy premium() implement kare."
 
+```python
+# insurance/customer.py - data + serialization
+class Customer:
+    def __init__(self, cid, name, policy_number, policy_type,
+                 premium, status="Alive"):
+        self.cid, self.name = cid, name
+        self.policy_number, self.policy_type = policy_number, policy_type
+        self.premium, self.status = premium, status
+
+    def __str__(self):                 # print(customer) friendly
+        return f"Customer({self.name}, {self.policy_number}, {self.premium})"
+
+    def to_dict(self):                 # Excel/JSON save ke liye
+        return {"id": self.cid, "name": self.name,
+                "policy_number": self.policy_number,
+                "policy_type": self.policy_type,
+                "premium": self.premium, "status": self.status}
+```
+
+```python
+# manager.py - CRUD + guards
+def find_customer(self, policy_number):
+    for c in self.customers:
+        if c.policy_number == policy_number:
+            return c
+    raise CustomerNotFoundError(f"policy {policy_number} not found")
+
+def add_customer(self, ...):
+    if any(c.policy_number == policy_number for c in self.customers):
+        print("duplicate policy"); return          # ya exception raise
+    self.customers.append(Customer(...))
+
+def save(self):
+    write_customers([c.to_dict() for c in self.customers])
+```
+
+- `to_dict()` = object -> plain dict, phir pandas/JSON dono ke liye ready
+- Duplicate guard `any(...)` se, loop se pehle
+- `load_customers()` `__init__` mein - manager bante hi data ready
+
+```python
+# insurance/exceptions.py - teen chhote class, poore project ka error contract
+class CustomerNotFoundError(Exception): pass
+class FileReadError(Exception): pass
+class FileWriteError(Exception): pass
+```
+
 > TRAP: `if new_premium:` se update karna - 0 ya None falsy hai to update chhup jayega. `if new_premium is not None:` likho.
 
 ## 5.8 Repo files
 
 - `week4/day1.py` - class/self, class vs instance attr, inheritance + super, polymorphism
 - `week4/day2.py` - encapsulation, ABC, MRO, classmethod/staticmethod
-- `week4/day5/project3/insurance/` - `customer.py`, `manager.py`, `exceptions.py`, `utils.py`
-- `week5/project4/insurance/` - same design, JSON persistence
+- `week4/day5/project3/insurance/` - `customer.py` (model + `to_dict`), `manager.py` (CRUD), `exceptions.py` (3 error class), `utils.py` (Excel + compare)
+- `week5/project4/insurance/` - same design, JSON persistence (`DATA_FILE`), wahi exceptions
+- `week4/day5/project3/main.py` - load -> compare -> `json.dumps(report, indent=4, default=str)`
 
 ## 5.9 Interview points
 

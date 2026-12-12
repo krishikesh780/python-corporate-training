@@ -114,15 +114,33 @@ def bump():
 - Order: local -> enclosing -> global -> builtin
 - `global` hidden state banata hai - test mushkil, thread risk
 
-## 1.9 Repo files
+## 1.9 Project 1 - calculator
+
+```python
+expr = "10+20*30-40"                 # input()
+parts = [p.strip() for p in expr.split("+")]
+total = sum(eval(p) for p in parts)  # 570
+
+def calc(expr):
+    return sum(eval(p.strip()) for p in expr.split("+"))
+```
+
+- `split("+")` se hisse, har hissa `eval` se evaluate, phir jodo
+- `eval` user input par kabhi nahi - arbitrary code chala deta hai
+- Safe version: `ast.literal_eval` (sirf literals) ya `operator` module
+
+> TRAP: `eval("__import__('os').system('dir')")` bhi chal jata hai. Calculator/demo ke bahar `eval` band.
+
+## 1.10 Repo files
 
 - `week1/day1.py` - print, naming, casting, operators, even/odd
 - `week1/day2.py` - if/for/while, break/continue, order total, precedence
 - `week1/day5.py` - enumerate, sort, nested dict, matrix flatten
+- `week1/day6/project1/calculator.py` - `split("+")` + `eval` per part
 
 Run: `python week1/day1.py`
 
-## 1.10 Interview points
+## 1.11 Interview points
 
 > INTERVIEW POINT: dynamically typed lekin strongly typed; mutable list/dict/set, immutable int/str/tuple - isliye tuple dict key ban sakta hai.
 

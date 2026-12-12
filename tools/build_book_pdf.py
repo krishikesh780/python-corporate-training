@@ -698,16 +698,18 @@ def build_story(styles: dict, entries: list[tuple[int, str, int]]) -> list:
                 i += 1
                 continue
             group = rendered[i]
-            if kind == "h2":
-                need = 34.0
-                if i + 1 < len(rendered):
-                    try:
-                        h = sum(f.wrap(CONTENT_WIDTH, 1e6)[1] for f in rendered[i + 1])
-                        cap = 135.0 if blocks[i + 1][0] == "code" else 96.0
-                        need += min(h, cap)
-                    except Exception:
-                        pass
-                story.append(CondPageBreak(need))
+            if kind == "h2" and i + 1 < len(rendered):
+                try:
+                    h = sum(f.wrap(CONTENT_WIDTH, 1e6)[1] for f in rendered[i + 1])
+                except Exception:
+                    h = 1e6
+                head = [f for f in group if not isinstance(f, CondPageBreak)]
+                if h <= 700:
+                    group = [KeepTogether(head + list(rendered[i + 1]))]
+                    i += 1
+                else:
+                    story.append(CondPageBreak(94))
+                    group = head
             story.extend(group)
             i += 1
 

@@ -126,12 +126,45 @@ Counter("banana").most_common(1)     # [('a', 3)]
 by_dept = defaultdict(list)
 ```
 
-## 3.9 Repo files
+## 3.9 Old vs new data ka diff (capstone pattern)
+
+Do list of dicts ko key par index karo, phir 5 bucket mein baanto.
+
+```python
+def compare(old, new, key="policy_number"):
+    old_d = {c[key]: c for c in old}      # O(1) lookup
+    new_d = {c[key]: c for c in new}
+    report = {"unchanged": [], "changed": [], "name_updated": [],
+              "new": [], "removed": []}
+
+    for k, o in old_d.items():
+        if k not in new_d:
+            report["removed"].append(o)
+            continue
+        n = new_d[k]
+        if o["name"] != n["name"]:
+            report["name_updated"].append(
+                {"key": k, "old_name": o["name"], "new_name": n["name"]})
+        if o["premium"] == n["premium"]:
+            report["unchanged"].append(n)
+        else:
+            report["changed"].append({"key": k, "old": o["premium"], "new": n["premium"]})
+
+    report["new"] = [n for k, n in new_d.items() if k not in old_d]
+    return report
+```
+
+- Nested loop O(n*m) ki jagah dict index O(n+m)
+- "name change" ko "policy change" se alag rakho - report readable rehti hai
+- `json.dumps(report, indent=2)` se report file/log
+
+## 3.10 Repo files
 
 - `week1/day4.py` - list/tuple/set/dict, comprehension, 2D matrix
 - `week1/day5.py` - list methods, sort vs sorted, nested dict, matrix -> flat dict, tuple <-> list
-
-## 3.10 Interview points
+- `week2/day5/project2/insurance.py` - `compare_customers`: index by policy + 5 bucket report
+- `week4/day5/project3/insurance/utils.py` - pandas wala same diff (`set_index(...).to_dict("index")`)
+## 3.11 Interview points
 
 > INTERVIEW POINT: membership baar baar check karni ho to set/dict - list O(n), set/dict average O(1); tuple immutable + hashable isliye dict key.
 

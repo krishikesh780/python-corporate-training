@@ -156,6 +156,9 @@ def chat(prompt, api_key, system=None, model="deepseek-chat"):
 - `week6/project1_gemini_rag/step4_rag_deepseek.py` - chunk + keyword top-k + grounded prompt
 - `week6/project2_fastapi_chat/main.py` - LLM ko HTTP endpoint banao
 - `week6/project3_bigquery_etl/` - BigQuery SQL dedupe (data side)
+- `week6/project4_n8n_ai_workflow/` - no-code workflow jo `/chat` ko call karta hai
+
+Portfolio ke liye 3 repo: PDF chatbot, chat API, ETL/n8n workflow.
 
 ## 13.10 Interview points
 

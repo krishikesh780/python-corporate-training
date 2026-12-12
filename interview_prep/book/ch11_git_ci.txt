@@ -20,6 +20,13 @@ git diff
 | restore | file wapas |
 | reset | commit/staging wapas (careful) |
 
+```bat
+git config --global user.name "Your Name"      # ek baar
+git config --global user.email "you@example.com"
+```
+
+CLI basics: `cd`, `dir`/`ls`, `mkdir`, `type file`/`cat file`, `echo Hi > f.txt` (overwrite), `echo Hi >> f.txt` (append).
+
 ## 11.2 Branch aur PR
 
 ```bat
@@ -128,7 +135,7 @@ def test_zero():    assert gst(0) == 0
 
 ## 11.9 Repo files
 
-- `week4/day3.py` - git init/add/commit drill
+- `week4/day3.py` - CLI cheatsheet + git init/status/add/commit/log, branch/merge
 - `week4/day4.py` - `.gitignore`, `.env`, branch -> PR flow, Actions skeleton
 - `week4/day5/project3/.github/workflows/ci.yml` - test workflow sample
 - `.gitattributes` - `*.pdf binary`

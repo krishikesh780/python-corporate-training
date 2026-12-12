@@ -91,6 +91,28 @@ json.load(f)["customers"]
 
 > TRAP: CSV mein `newline=""` na dena - Windows par blank lines. JSON mein `ensure_ascii=False` na dena - Hindi `\uXXXX` ban jata hai.
 
+```python
+# JSON file storage pattern (project4)
+DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "customers.json"
+
+def read_customers():
+    try:
+        with open(DATA_FILE, encoding="utf-8") as f:
+            return json.load(f)          # list of dicts
+    except FileNotFoundError as e:
+        raise FileReadError("data file not found") from e
+    except json.JSONDecodeError as e:
+        raise FileReadError("invalid JSON") from e
+
+def write_customers(rows):
+    DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with open(DATA_FILE, "w", encoding="utf-8") as f:
+        json.dump(rows, f, indent=4)
+```
+
+- File missing aur corrupt JSON - dono ko alag message
+- `mkdir(parents=True, exist_ok=True)` pehle, warna write fail
+
 ## 6.6 Paths
 
 ```python
@@ -126,9 +148,25 @@ for fname in os.listdir(folder):
 ```python
 import week3.tax as tax
 from week3.tax import gst
+import random as rnd                  # alias
+from math import sqrt, factorial
 
 if __name__ == "__main__":
     main()      # import par na chale
+```
+
+- Module = `.py` file, naam = filename; `import` ek hi baar load hota hai (`sys.modules` cache)
+- `from x import y` current namespace mein le aata hai - naam clash ka risk
+- `__name__ == "__main__"` sirf direct run par True, import par module ka naam
+
+```text
+finance/
+    __init__.py
+    salary.py    -> calculate_salary(basic, hra=0.2, da=0.1)
+    tax.py       -> calculate_tax(income, rate=0.1)
+
+from finance.salary import calculate_salary
+from .utils import read_customers        # package ke andar relative
 ```
 
 ```python
@@ -144,11 +182,13 @@ from regression.query_loader import load_queries
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
+pip freeze > requirements.txt
 ```
 
 - Module = file, package = folder + `__init__.py`
 - `import *` avoid - namespace pollution
 - venv isolate karta hai, `.venv` git mein nahi
+- `ImportError` = naam galat, `ModuleNotFoundError` = package install hi nahi
 
 ## 6.8 Logging
 
@@ -182,6 +222,9 @@ logging.error("ValueError: %s", exc)     # lazy formatting
 - `week3/day1.py` - try/except/else/finally, raise, assert, logging file handler
 - `week3/day2.py` - os.getcwd/listdir/join, mkdir, extension se files organize
 - `week3/day3.py` - text + EDI (`~` delimiter) read/write, utf-8
+- `week2/day3.py` - `import math/os/random`, `from x import y`, alias, `mymodule.py`
+- `week2/day4.py` - package layout, pip/venv steps, `__main__` guard
+- `week5/project4/insurance/utils.py` - JSON read/write with `FileReadError`/`FileWriteError` + `from e`
 - `week5/Project5/regression/` - `QueryError`, `DatabaseError`, `raise ... from e` chaining
 
 ## 6.10 Interview points

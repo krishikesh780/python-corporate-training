@@ -197,6 +197,11 @@ gcloud run deploy chat-api --source . --region asia-south1
 - `week6/project6_schedule_triggers/trigger_api.py` - `X-Scheduler-Token` header check + `run_job` reuse
 - `week5/project4/main.py` - CLI CRUD entry point (API se pehle wala step)
 
+```bat
+uvicorn main:app --reload --app-dir week6/project2_fastapi_chat
+curl -X POST http://127.0.0.1:8000/chat -H "Content-Type: application/json" -d "{\"message\":\"hi\"}"
+```
+
 ## 9.13 Interview points
 
 > INTERVIEW POINT: Pydantic validation 422 free deta hai; async sirf I/O ke liye; 401 vs 403, path vs query vs body - ye teen farq pakka aate hain.

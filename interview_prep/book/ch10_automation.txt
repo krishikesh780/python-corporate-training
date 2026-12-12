@@ -119,6 +119,20 @@ jobs:
 
 - Secrets repo Settings se, log mein masked
 - Workflow push ke liye token mein `workflow` scope chahiye
+- File path `.github/workflows/<name>.yml` - repo root par hi, warna GitHub nahi uthata
+
+## 10.7b n8n / Make workflow
+
+```
+Webhook (ya naya Drive file)
+   -> HTTP Request: POST https://api/jobs/chat
+   -> IF success
+   -> Email / Slack notification
+```
+
+- n8n mein trigger node + HTTP node + notification node - code likhne ki zaroorat nahi
+- Workflow JSON export karo (secrets hata kar) - portfolio mein proof
+- Same job ko Python se bhi chalana ho to endpoint wahi rakho - `week6/project2`
 
 ## 10.7 Cloud Scheduler
 
@@ -139,6 +153,7 @@ def run(x_scheduler_token: str = Header(default="")):
 
 - Retry, timeout, timezone config deta hai
 - Manual trigger ke liye bhi wahi endpoint
+- Production mein plain secret ki jagah OIDC / Cloud Run IAM - header secret ke bharose mat raho
 
 ## 10.8 Idempotency
 
@@ -194,7 +209,8 @@ if __name__ == "__main__":
 
 - `week6/project6_schedule_triggers/run_job.py` - `write_report`, `--notify`, webhook POST
 - `week6/project6_schedule_triggers/trigger_api.py` - Cloud Scheduler token endpoint
-- `.github/workflows/` - cron + `workflow_dispatch` + artifact upload
+- `week6/project4_n8n_ai_workflow/STEPS.txt` - webhook -> HTTP -> Slack/email flow
+- `.github/workflows/scheduled-automation.yml` - cron + `workflow_dispatch` + artifact upload
 
 ## 10.11 Interview points
 

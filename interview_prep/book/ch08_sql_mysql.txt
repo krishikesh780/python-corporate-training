@@ -90,6 +90,16 @@ WHERE rn = 1;         -- latest row per policy
 | SUM() OVER | running total |
 | LAG / LEAD | previous / next |
 
+```sql
+-- average se diff (window, group by nahi)
+SELECT policy_number, premium,
+       premium - AVG(premium) OVER () AS diff_from_avg
+FROM customers;
+```
+
+- `OVER ()` = poore result par, `PARTITION BY` = group ke andar
+- `ROW_NUMBER` dedupe ka standard jawab, `DISTINCT` se zyada control
+
 ## 8.7 NULL
 
 ```sql
@@ -181,12 +191,30 @@ pd.DataFrame(results).to_excel("report.xlsx", index=False)
 - Har validator ek dict return kare - seedha report row
 - Unknown type par fail fast ya skip + log
 
+```python
+# validator.py - har check ek hi shape return karta hai
+def validate_duplicate_key(query):
+    return {"Validation": "Duplicate Key", "Result": run_query(query)}
+
+# seed data mein jaan-boojh kar duplicate row rakho,
+# taaki regression check fail hokar "pakda" jaye
+customers = [
+    (2, "Bob", "POL54321", "Life", 1500, "Alive", "2025-08-31"),
+    (3, "Bob", "POL54321", "Life", 1500, "Alive", "2025-08-31"),   # duplicate
+]
+```
+
+- Test data mein galti daalna = validator ka proof (green report ka matlab bhi check karo)
+- `primary key` constraint hota to duplicate insert hi fail hota - isliye regression `policy_number` par check karta hai
+
 ## 8.13 Repo files
 
 - `week5/day1.py` - in-memory + file SQLite, executemany, count
-- `week5/Project5/setup_db.py` - CREATE TABLE + sample data
+- `week5/Project5/setup_db.py` - CREATE TABLE + sample data (duplicate POL54321 jaan-boojh kar)
 - `week5/Project5/regression/db_utils.py` - `get_connection`, `run_query`, `DatabaseError`
+- `week5/Project5/regression/validator.py` - teen checker, same dict shape
 - `week5/Project5/main.py` - Excel queries -> SQLite -> Excel report pipeline
+- `week6/project3_bigquery_etl/sql_drill.sql` - ROW_NUMBER dedupe + `AVG() OVER ()` delta
 
 ## 8.14 Interview points
 
