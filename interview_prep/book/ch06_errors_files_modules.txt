@@ -1,237 +1,130 @@
 # Chapter 6 - Errors, Files, Modules
 
-## 6.1 Exception basics
+## 6.1 try / except / finally
 
 ```python
 try:
     n = int("abc")
 except ValueError as e:
-    print("convert nahi hua:", e)
+    print("bad value:", e)
 else:
-    print("sab theek")
+    print("success")
 finally:
-    print("hamesha chalega")
+    print("hamesha")
 ```
 
-- try - risky code
-- except - specific error type pehle, phir generic
-- else - try success par
-- finally - cleanup, hamesha
-- raise - error uthao
-- Custom exception - apni business error
+- Specific exception pehle, generic baad mein
+- `else` = try success par, `finally` = cleanup hamesha
+- `raise` se error uthao, `assert` sirf dev check
 
-```python
-class InsufficientBalance(Exception):
-    pass
-
-def withdraw(balance, amount):
-    if amount > balance:
-        raise InsufficientBalance(f"balance {balance}, asked {amount}")
-    return balance - amount
-
-try:
-    withdraw(100, 500)
-except InsufficientBalance as e:
-    print("business error:", e)
-```
-
-> TRAP: bare except: pass. Ye bug chhupa deta hai. Specific exception pakdo, aur log karo.
-
-```python
-import logging
-logging.basicConfig(filename="training.log", level=logging.INFO)
-
-try:
-    1 / 0
-except ZeroDivisionError:
-    logging.exception("divide failed")     # traceback ke saath
-```
+> TRAP: `except: pass` - bug chhupa deta hai. Specific exception pakdo aur `logging.exception` se log karo.
 
 ## 6.2 Common exceptions
 
 | Exception | Kab |
 |---|---|
-| ValueError | type theek, value galat (int("abc")) |
-| TypeError | galat type (1 + "a") |
-| KeyError | dict mein key nahi |
-| IndexError | list index bahar |
+| ValueError | type theek, value galat |
+| TypeError | galat type |
+| KeyError / IndexError | missing key / index |
 | FileNotFoundError | path galat |
-| AttributeError | attribute nahi |
-| ZeroDivisionError | / 0 |
-| ImportError | module nahi mila |
 | PermissionError | OS permission |
 
-- assert sirf dev/test ke liye, production validation ke liye raise karo
-
-## 6.3 File handling
+## 6.3 Custom exception
 
 ```python
-# write
-with open("data.txt", "w", encoding="utf-8") as f:
-    f.write("line 1\nline 2\n")
+class InsufficientBalance(Exception):
+    pass
 
-# read whole
-with open("data.txt", "r", encoding="utf-8") as f:
-    print(f.read())
+def withdraw(bal, amt):
+    if amt > bal:
+        raise InsufficientBalance(f"{bal} < {amt}")
+    return bal - amt
+```
 
-# read line by line - bade file ke liye
-with open("data.txt", "r", encoding="utf-8") as f:
-    for line in f:
+## 6.4 Files
+
+```python
+with open("d.txt", "w", encoding="utf-8") as f:
+    f.write("line1\n")
+
+with open("d.txt", encoding="utf-8") as f:
+    for line in f:              # bade file ke liye
         print(line.strip())
-
-# append
-with open("data.txt", "a", encoding="utf-8") as f:
-    f.write("line 3\n")
 ```
 
 | Mode | Kaam |
 |---|---|
-| r | read, file na ho to error |
-| w | write, overwrite/create |
-| a | append |
-| x | create, exist kare to error |
+| r / w / a | read / overwrite / append |
+| x | create, exist to error |
 | rb / wb | binary |
-| r+ | read + write |
 
-- with block = context manager, error par bhi file close
+- `with` = auto close, error par bhi
+- Bada file: line by line ya chunks, poora read nahi
 
-## 6.4 CSV aur JSON
+## 6.5 CSV aur JSON
 
 ```python
 import csv, json
 
-with open("customers.csv", "w", newline="", encoding="utf-8") as f:
-    writer = csv.writer(f)
-    writer.writerow(["id", "name"])
-    writer.writerow([1, "Rishi"])
+with open("c.csv", "w", newline="", encoding="utf-8") as f:
+    csv.writer(f).writerow(["id", "name"])
 
-with open("customers.csv", encoding="utf-8") as f:
+with open("c.csv", encoding="utf-8") as f:
     for row in csv.DictReader(f):
         print(row["name"])
 
-data = {"customers": [{"id": 1, "name": "Rishi"}]}
-with open("customers.json", "w", encoding="utf-8") as f:
-    json.dump(data, f, indent=2, ensure_ascii=False)
-
-with open("customers.json", encoding="utf-8") as f:
-    loaded = json.load(f)
-print(loaded["customers"][0]["id"])
+json.dump(data, f, indent=2, ensure_ascii=False)
+json.load(f)["customers"]
 ```
 
-> TRAP: CSV likhte waqt newline="" na dena - Windows par blank lines aa jati hain. Aur json.dump mein ensure_ascii=False na dena - Hindi text \uXXXX ban jata hai.
+> TRAP: CSV mein `newline=""` na dena - Windows par blank lines. JSON mein `ensure_ascii=False` na dena - Hindi `\uXXXX` ban jata hai.
 
-## 6.5 Paths - os.path aur pathlib
+## 6.6 Paths
 
 ```python
-import os
 from pathlib import Path
-
 base = Path("week5") / "data"
 base.mkdir(parents=True, exist_ok=True)
-
 p = base / "report.xlsx"
-print(p.exists(), p.suffix, p.stem, p.parent)
+p.exists(), p.suffix, p.stem
 
-os.path.join("week5", "data", "report.xlsx")   # purana style
-
-for f in Path("data").glob("*.csv"):
-    print(f.name, f.stat().st_size)
-
-# script ke folder ke relative path - interview favourite
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent   # script-relative
 ```
 
-> TRAP: relative path hardcode karna. Script kisi bhi folder se chale, isliye Path(__file__).parent se base lo. Yahi bug week5 project mein tha.
+> TRAP: relative path hardcode karna. Script kisi bhi folder se chale - `Path(__file__).parent` base lo.
 
-## 6.6 Modules
+## 6.7 Modules aur venv
 
 ```python
-# week3/tax.py
-def gst(amount, pct=18):
-    return amount * pct / 100
-
-# main.py
 import week3.tax as tax
 from week3.tax import gst
 
-print(tax.gst(1000))
-print(gst(1000, 12))
-```
-
-- Module = ek .py file
-- Package = folder jisme __init__.py
-- import * avoid karo - namespace pollution
-- __name__ == "__main__" - sirf direct run par chale, import par nahi
-
-```python
-def main():
-    print("running")
-
 if __name__ == "__main__":
-    main()
+    main()      # import par na chale
 ```
-
-## 6.7 venv, pip, requirements
 
 ```bat
 python -m venv .venv
 .venv\Scripts\activate
-pip install pandas openpyxl
-pip freeze > requirements.txt
 pip install -r requirements.txt
 ```
 
-- venv = project ka isolated Python + packages
-- requirements.txt = exact dependencies, CI/deploy ke liye
-- Bina venv install karne se global version conflicts hote hain
-
-> TRAP: .venv ko git mein commit karna. .gitignore mein .venv/ rakho, requirements.txt share karo.
+- Module = file, package = folder + `__init__.py`
+- `import *` avoid - namespace pollution
+- venv isolate karta hai, `.venv` git mein nahi
 
 ## 6.8 Logging
 
 ```python
 import logging
-
-logging.basicConfig(
-    filename="app.log",
-    level=logging.INFO,
-    format="%(asctime)s %(levelname)s %(message)s",
-)
-
+logging.basicConfig(filename="app.log", level=logging.INFO,
+                    format="%(asctime)s %(levelname)s %(message)s")
 logging.info("job started")
-logging.warning("row skipped: %s", 12)
-logging.error("db failed", exc_info=True)
+logging.exception("failed")     # traceback ke saath
 ```
-
-| print | logging |
-|---|---|
-| hamesha dikhta | level se control |
-| file/line nahi | timestamp, level, module |
-| band nahi kar sakte | handler se file/console |
 
 ## 6.9 Interview points
 
-> INTERVIEW POINT: finally hamesha chalta hai (process kill chhod ke). with block close guarantee deta hai. Bare except bug chhupata hai, isliye specific exception + logging.
+> INTERVIEW POINT: finally hamesha chalta hai, `with` close guarantee deta hai, bare except bug chhupata hai - specific exception + logging.
 
-> EXPERIENCE POINT: JSON CMS mein file missing hone par crash hota tha; try/except FileNotFoundError se empty list return ki, aur save atomic likha (temp file phir replace).
-
-Q1. finally kab nahi chalta?
-A. Process kill, os._exit, ya infinite loop mein. Normal exception/return mein bhi chalta hai.
-
-Q2. with kyun use karte ho?
-A. Context manager - exit par close/cleanup, exception aaye to bhi. Manual close bhoolne ka bug nahi hota.
-
-Q3. raise vs assert?
-A. raise production validation ke liye, assert dev sanity check ke liye (python -O se disable).
-
-Q4. Custom exception kyun banate ho?
-A. Calling code specific error pakad sake, message business ke hisaab se ho.
-
-Q5. Module vs package?
-A. Module ek file, package folder with __init__.py.
-
-Q6. __name__ == "__main__" ka use?
-A. File direct chale to main() chale, import par na chale - isse testing aasan rehti hai.
-
-Q7. Bada CSV kaise padhoge?
-A. pandas chunksize=10000 se iterate, ya csv.reader line by line, generator se process.
+> EXPERIENCE POINT: JSON CMS mein file missing par crash hota tha; FileNotFoundError pakad kar empty list return ki aur save temp-file-then-replace se atomic banaya.

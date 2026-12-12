@@ -17,7 +17,7 @@
 - Day 4: functions, args/kwargs, default trap, closure, decorator
 - Day 5: exceptions, context manager, logging
 - Day 6: strings, regex, encoding
-- Day 7: mock - 15 rapid questions (Appendix A.1-A.4)
+- Day 7: mock - 15 rapid questions (Chapter 15 + ch1-4 points)
 - Output: 2 page cheat sheet
 
 ## B.3 Week 2 - OOP, files, modules
@@ -77,7 +77,7 @@
 
 ## B.8 Week 7 - Revision
 
-- Day 1: Appendix A, weak answers fix
+- Day 1: Chapter 15 revision sheet, weak answers fix
 - Day 2: 3 project stories STAR format
 - Day 3: resume walkthrough, har line ka story
 - Day 4: 2 full mock, record karke suno
@@ -103,7 +103,7 @@
 
 | Role | Focus |
 |---|---|
-| Python developer | ch1-6, ch9, appendix A.1-A.6 |
+| Python developer | ch1-6, ch9, ch15 |
 | Data analyst | ch1, ch3, ch7, ch8, Power BI |
 | Backend | ch2, ch5, ch6, ch9, ch11 |
 | AI/ML engineer | ch2, ch7, ch13, ch14 |

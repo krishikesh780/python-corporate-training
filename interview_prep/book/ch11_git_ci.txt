@@ -1,87 +1,65 @@
 # Chapter 11 - Git aur CI
 
-Git interview mein "aata hai?" nahi, "daily use karta hai?" check hota hai.
-
-## 11.1 Basic commands
+## 11.1 Daily commands
 
 ```bat
-git init -b main
 git status
 git add .
-git add week5/Project5/main.py
-git commit -m "feat: add regression report"
-git log --oneline
-git diff
+git commit -m "feat: add report export"
 git push -u origin main
 git pull
+git log --oneline
+git diff
 ```
 
 | Command | Kaam |
 |---|---|
-| status | kya changed, kya staged |
-| add | staging area mein |
+| add | staging |
 | commit | snapshot |
-| log | history |
 | diff | change dekho |
-| push / pull | remote sync |
-| restore | file ka change wapas |
+| restore | file wapas |
 | reset | commit/staging wapas (careful) |
 
 ## 11.2 Branch aur PR
 
 ```bat
 git checkout -b feature/report-export
-git add .
-git commit -m "feat: excel export"
 git push -u origin feature/report-export
 ```
 
-- GitHub par PR kholo, review, phir merge
-- main par direct push team repo mein avoid
-- Branch naming: feature/, fix/, chore/
+- GitHub par PR -> review -> merge
+- `main` par direct push team repo mein avoid
+- Naming: `feature/`, `fix/`, `chore/`
 
 ## 11.3 .gitignore
 
 ```gitignore
 __pycache__/
-*.py[cod]
 .venv/
 .env
 .env.*
-training.log
+*.log
 _classroom_lab/
-*.zip
 ```
 
-- venv, cache, secret, generated output, bade binary - sab ignore
-- Pehle se commit ho gaya ho to: git rm --cached <file> phir commit
-
-> TRAP: .env commit ho gaya. Sirf delete karna kaafi nahi - history mein rehta hai. Key rotate karo, phir history clean karo (git filter-repo / BFG).
+> TRAP: `.env` commit ho gaya. Delete se kaam nahi - history mein rehta hai. Key rotate karo, phir history clean.
 
 ## 11.4 Commit message
 
-- Present tense, chhota: "add sqlite loader", "fix path bug"
-- Conventional prefix helpful: feat, fix, docs, chore, test
-- Ek commit ek logical change - "and everything else" wala commit review mein reject
+- Present tense, chhota: "fix path bug"
+- Prefix: feat, fix, docs, chore, test
+- Ek commit ek logical change
 
-## 11.5 Merge vs rebase
+## 11.5 merge vs rebase
 
 | | merge | rebase |
 |---|---|---|
-| History | merge commit, branch shape dikhta | linear, saaf |
-| Safe | shared branch par safe | apni branch par hi |
-| Conflict | ek baar | har commit par |
+| History | merge commit | linear |
+| Safe | shared branch | apni branch |
 
-- Rule: public/shared branch par rebase mat karo, apni local branch par kar sakte ho
+- Public branch par rebase nahi
 
-## 11.6 CI kya karta hai
-
-```
-push -> checkout -> install deps -> lint -> test -> report
-```
-
-- Har push par automatic check, broken code main tak na pahunche
-- Minimum pipeline: setup python, pip install -r requirements.txt, pytest
+## 11.6 CI
 
 ```yaml
 name: CI
@@ -97,57 +75,22 @@ jobs:
       - run: python -m pytest -q
 ```
 
-## 11.7 Tests - chhota par enough
+- Har push par test - broken code main tak nahi
+
+## 11.7 Test ka minimum
 
 ```python
-# test_tax.py
 from week3.tax import gst
 
-def test_gst_default():
-    assert gst(1000) == 180
-
-def test_gst_custom():
-    assert gst(1000, 12) == 120
-
-def test_gst_zero():
-    assert gst(0) == 0
+def test_default(): assert gst(1000) == 180
+def test_custom():  assert gst(1000, 12) == 120
+def test_zero():    assert gst(0) == 0
 ```
 
-```bat
-python -m pytest -q
-```
+- Ek happy path, ek edge case, ek error case
 
-- pytest = simple assert, fixture support
-- Ek happy path + ek edge case + ek error case per function
+## 11.8 Interview points
 
-## 11.8 Workflow jo interviewer impress karta hai
+> INTERVIEW POINT: fetch vs pull, merge vs rebase, reset vs revert - ye teen farq pooch lete hain; secrets .env mein aur CI mein repo secrets.
 
-- Feature branch, chhote commits, PR description mein "kya + kyun"
-- Test pass, CI green, phir merge
-- README mein setup steps - dusra banda 5 minute mein chala le
-
-## 11.9 Interview points
-
-> INTERVIEW POINT: Secrets .env mein aur gitignored, CI mein repo secrets. fetch vs pull, merge vs rebase, reset vs revert - ye teen farq pooch lete hain.
-
-> EXPERIENCE POINT: Training repo mein .venv, .env aur generated _runs/ output gitignored rakha; PDF ke liye .gitattributes mein binary mark kiya taaki CRLF se corrupt na ho.
-
-Q1. git fetch vs git pull?
-A. fetch sirf remote changes laata hai, pull fetch + merge/rebase.
-
-Q2. merge conflict kaise solve karte ho?
-A. Dono side padho, sahi final code likho, markers hatao, add + commit.
-
-Q3. reset vs revert?
-A. reset history badalta hai (local), revert naya inverse commit banata hai (shared branch ke liye safe).
-
-Q4. .gitignore kaam nahi kar raha?
-A. File pehle se tracked hai - git rm --cached karo, phir commit.
-
-Q5. CI kyun zaroori?
-A. Har change par automatic test, human error kam, main branch hamesha deployable.
-
-Q6. Secret leak ho gaya to?
-A. Key turant rotate, history clean, access log check, phir team ko batao.
-
-> SAY THIS: "Main secrets .env mein rakhta hoon jo gitignored hai, aur CI sirf install, test aur report karta hai - isliye broken commit main tak nahi pahunchta."
+> EXPERIENCE POINT: training repo mein `.venv`, `.env` aur generated `_runs/` gitignored rakha; PDF ke liye `.gitattributes` mein binary mark kiya taaki CRLF se corrupt na ho.

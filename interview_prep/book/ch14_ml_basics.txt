@@ -1,156 +1,101 @@
 # Chapter 14 - Machine Learning Basics
 
-ML role na bhi ho, "ML kya jaanta hai" pooch lete hain. Colab ke ML folder se itna jaanna kaafi hai.
-
-## 14.1 ML ka flow
+## 14.1 Flow
 
 ```
 data -> clean -> features -> split -> train -> evaluate -> deploy -> monitor
 ```
 
-- Problem type: regression (number), classification (class), clustering (grouping)
-- Features = input columns, label/target = jo predict karna hai
+- Regression = number, Classification = class, Clustering = group
+- Features = input, label = jo predict karna hai
 
-## 14.2 Train / test split
+## 14.2 Split
 
 ```python
 from sklearn.model_selection import train_test_split
-
 X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42
-)
+    X, y, test_size=0.2, random_state=42, stratify=y)
 ```
 
-- 80/20 typical, label distribution same rakho (stratify for classification)
-- random_state fixed rakho, warna result repeat nahi hoga
-- Test set ko training mein mat dekho - leakage
+- Stratify = class ratio same rahe
+- `random_state` fixed, warna result repeat nahi
 
-> TRAP: model ko test data par train karna ya test set se baar baar tune karna. Report achhi aati hai, production mein fail.
+> TRAP: test set se baar baar tune karna ya test data training mein daalna - leakage, production mein fail.
 
-## 14.3 Classic models
+## 14.3 Models
 
-```python
-from sklearn.linear_model import LogisticRegression, LinearRegression
-from sklearn.tree import DecisionTreeClassifier
-from sklearn.ensemble import RandomForestClassifier
-```
-
-| Model | Use | Note |
-|---|---|---|
-| Linear regression | number predict | simple baseline |
-| Logistic regression | binary class | fast, interpretable |
-| Decision tree | rule based | overfit risk |
-| Random forest | tabular default | robust, slow-ish |
-| KNN | chhota data | scaling zaroori |
-| KMeans | clustering | k choose karna |
+| Model | Use |
+|---|---|
+| Linear regression | number baseline |
+| Logistic regression | binary class, fast |
+| Random forest | tabular default |
+| KNN | chhota data |
+| KMeans | clustering |
 
 ## 14.4 Evaluate
 
 ```python
-from sklearn.metrics import (
-    accuracy_score, precision_score, recall_score, f1_score,
-    confusion_matrix, mean_absolute_error,
-)
-
-acc = accuracy_score(y_test, pred)
-cm = confusion_matrix(y_test, pred)
-mae = mean_absolute_error(y_test, pred_reg)
+from sklearn.metrics import accuracy_score, f1_score, confusion_matrix
+accuracy_score(y_test, pred)
+confusion_matrix(y_test, pred)
 ```
 
 | Metric | Matlab |
 |---|---|
 | Accuracy | sahi / total |
-| Precision | jo positive bola, usme se sahi |
+| Precision | positive bola, usme se sahi |
 | Recall | actual positive mein se pakda |
-| F1 | precision + recall ka balance |
-| MAE / RMSE | regression ka error |
-| R2 | kitna variance explain hua |
+| F1 | dono ka balance |
+| MAE / RMSE | regression error |
 
-- Imbalanced data mein accuracy jhoot bolti hai, F1/recall dekho
-- Medical/spam jaise case mein recall important, galat positive ki cost dekh kar metric chuno
+- Imbalanced data mein accuracy jhoot bolti hai - F1/recall dekho
 
 ## 14.5 Preprocessing
 
 ```python
-from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
 
 pre = ColumnTransformer([
     ("num", StandardScaler(), ["age", "salary"]),
     ("cat", OneHotEncoder(handle_unknown="ignore"), ["dept"]),
 ])
-
 model = Pipeline([("pre", pre), ("clf", RandomForestClassifier(random_state=42))])
 model.fit(X_train, y_train)
-print(model.score(X_test, y_test))
 ```
 
-- Pipeline se preprocessing + model ek unit - deploy mein bhoolne ka bug nahi
-- Scaler sirf train par fit, test par transform
+- Scaler train par fit, test par transform
+- Pipeline se deploy mein step bhoolne ka bug nahi
 
-## 14.6 Task: ticket solver (Colab project)
-
-- Input: ticket text, output: category/department
-- Text -> vector (TF-IDF ya embedding) -> classifier
-- Baseline pehle (most common class), phir model - improvement measure karo
+## 14.6 Text classification
 
 ```python
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.naive_bayes import MultinomialNB
-from sklearn.pipeline import Pipeline
 
-clf = Pipeline([
-    ("tfidf", TfidfVectorizer()),
-    ("nb", MultinomialNB()),
-])
+clf = Pipeline([("tfidf", TfidfVectorizer()), ("nb", MultinomialNB())])
 clf.fit(train_text, train_label)
-print(clf.predict(["payment failed twice"]))
+clf.predict(["payment failed twice"])
 ```
+
+- Pehle baseline (most common class), phir model
 
 ## 14.7 Deploy
 
 ```python
-# Flask serve
-from flask import Flask, request, jsonify
 import joblib
-
-app = Flask(__name__)
 model = joblib.load("model.pkl")
 
-@app.route("/predict", methods=["POST"])
-def predict():
-    body = request.get_json()
-    pred = model.predict([body["text"]])[0]
-    return jsonify({"label": str(pred)})
+@app.post("/predict")
+def predict(body: dict):
+    return {"label": str(model.predict([body["text"]])[0])}
 ```
 
-- joblib/pickle se model save, server par load
-- Input validation aur version (model_version) response mein
+- Input validate karo, response mein model version rakho
 
 ## 14.8 Interview points
 
-> INTERVIEW POINT: Train/test split se leakage bacho, imbalanced data mein accuracy jhoot bolti hai. Scaler train par fit, test par transform.
+> INTERVIEW POINT: train/test split se leakage bacho; imbalanced data mein accuracy dhoka deti hai; scaler train par fit hota hai.
 
-> EXPERIENCE POINT: Ticket solver mein pehle most-common-class baseline liya, phir TF-IDF + MultinomialNB pipeline - improvement baseline ke against measure hua, claim se nahi.
-
-Q1. Supervised vs unsupervised?
-A. Supervised mein label hota hai (regression/classification), unsupervised mein nahi (clustering).
-
-Q2. Overfitting kaise pata chalega, kaise fix?
-A. Train accuracy high, test low. Fix: more data, simpler model, regularisation, cross-validation.
-
-Q3. Accuracy kab dhoka deti hai?
-A. Imbalanced classes mein. 95% negative data par "sab negative" bolne se 95% accuracy mil jati hai.
-
-Q4. Precision vs recall?
-A. Precision - positive prediction kitni sahi, recall - actual positive kitne pakde. Trade-off business cost se decide hota hai.
-
-Q5. Feature scaling kyun?
-A. Distance/gradient based model mein bada scale dominate karta hai. Scaler train par fit, test par transform.
-
-Q6. Cross-validation?
-A. K-fold se data ke kai hisson par train/test - result zyada reliable.
-
-Q7. Model production mein kaise monitor karoge?
-A. Input distribution drift, prediction drift, error rate, aur periodic retrain.
+> EXPERIENCE POINT: ticket solver mein pehle most-common-class baseline liya, phir TF-IDF + MultinomialNB - improvement baseline ke against measure hua.

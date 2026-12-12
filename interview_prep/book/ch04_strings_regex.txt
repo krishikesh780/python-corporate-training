@@ -1,181 +1,93 @@
 # Chapter 4 - Strings, Regex, Dates
 
-## 4.1 String basics
-
-- Immutable sequence of characters
-- Single, double, triple quotes (triple = multi-line)
-- Concatenation +, repetition *
+## 4.1 Slicing
 
 ```python
 s = "Python"
-
-print(s[0], s[-1])        # P n
-print(s[1:4])             # yth
-print(s[:3], s[3:])       # Pyt hon
-print(s[::2])             # Pto - step 2
-print(s[::-1])            # nohtyP - reverse
-print(s * 2)              # PythonPython
+s[0], s[-1]     # P n
+s[1:4]          # yth
+s[::-1]         # nohtyP reverse
+s[::2]          # Pto
 ```
 
 ## 4.2 Common methods
 
 ```python
-s = "  Data Science  "
-
-print(s.strip())                  # "Data Science"
-print(s.lower(), s.upper())       # case
-print(s.replace(" ", "_"))        # replace
-print("a,b,c".split(","))         # ['a', 'b', 'c']
-print("-".join(["a", "b"]))       # a-b
-print(s.strip().startswith("Data"))   # True
-print("abc123".isalnum())         # True
-print("123".isdigit())            # True
-print("hello".find("l"))          # 2 - index ya -1
-print("hello".count("l"))         # 2
+"  Data  ".strip()          # trim
+"a,b".split(",")            # ['a', 'b']
+"-".join(["a", "b"])        # a-b
+s.replace("a", "b")
+s.find("t")                 # -1 agar nahi mila
+s.startswith("Py"), s.isdigit()
 ```
 
-- strip - whitespace/characters hatao
-- split - string se list, join - list se string
-- find vs index: find -1 deta hai, index error
-
-## 4.3 Formatting
+## 4.3 f-string
 
 ```python
-name, age = "Rishi", 28
-
-print(f"{name} is {age}")              # f-string - recommended
-print(f"{age:.2f}")                    # 28.00
-print(f"{name:>10}|")                  # right align
-print(f"{name:<10}|")                  # left align
-print(f"{0.256:.1%}")                  # 25.6%
-print(f"{1234567:,}")                  # 1,234,567
-print(f"{name!r}")                     # repr
+f"{name} is {age}"
+f"{age:.2f}"      # 28.00
+f"{name:>10}"     # right align
+f"{0.256:.1%}"    # 25.6%
+f"{1234567:,}"    # 1,234,567
 ```
 
-> TRAP: purana "%s" ya str.format() mix karna. Ek project mein ek style - f-string.
-
-## 4.4 Encoding - str vs bytes
-
-- str = Unicode text, bytes = raw bytes
-- File/network se bytes aate hain, decode() se str
-- Likhne/padhne mein encoding="utf-8" hamesha do
+## 4.4 str vs bytes
 
 ```python
-text = "café"
-raw = text.encode("utf-8")
-print(raw)                      # b'caf\xc3\xa9'
-print(raw.decode("utf-8"))      # café
+"cafe".encode("utf-8")            # bytes
+b"caf\xc3\xa9".decode("utf-8")    # str
 
-with open("data.txt", "w", encoding="utf-8") as f:
+with open("d.txt", "w", encoding="utf-8") as f:
     f.write(text)
-
-with open("data.txt", "r", encoding="utf-8") as f:
-    print(f.read())
 ```
 
-> TRAP: Windows par default encoding cp1252 hoti hai, isliye utf-8 explicitly likho. Warna Hindi/Arabic text par UnicodeDecodeError aata hai.
+> TRAP: Windows par default encoding cp1252 hai. `encoding="utf-8"` hamesha do, warna Hindi/Arabic text par UnicodeDecodeError.
 
 ## 4.5 Regex
 
-- Pattern matching - search, validate, extract, replace
-- re.match - shuru se, re.search - kahin bhi, re.findall - sab
-- Raw string r"" use karo
-
 ```python
 import re
-
-text = "Contact: rishi@mail.com, phone 9876543210"
-
-print(re.findall(r"\d{10}", text))                 # ['9876543210']
-print(re.findall(r"[\w.]+@[\w.]+", text))          # email
-print(re.sub(r"\d{10}", "XXXXXXXXXX", text))       # mask
+re.findall(r"\d{10}", text)                  # phone
+re.sub(r"\d{10}", "XXXXXXXXXX", text)        # mask
+re.fullmatch(r"[A-Za-z ]{3,}", name)         # validate
 
 m = re.search(r"(\w+)@(\w+)\.com", text)
-if m:
-    print(m.group(1), m.group(2))                  # rishi mail
-
-print(bool(re.fullmatch(r"[A-Za-z ]{3,}", "Rishi Kumar")))  # validate
+m.group(1)                                   # rishi
 ```
 
-| Pattern | Meaning |
+| Pattern | Matlab |
 |---|---|
-| \d | digit |
-| \w | letter, digit, underscore |
-| \s | whitespace |
-| . | any char except newline |
-| * + ? | 0+, 1+, 0 or 1 |
-| {2,5} | 2 se 5 baar |
+| \d \w \s | digit, word, space |
+| . * + ? | any, 0+, 1+, 0/1 |
 | ^ $ | start, end |
-| [] | character class |
-| () | group |
-| \| | or |
+| () \| | group, or |
 
-> TRAP: re.match vs re.fullmatch. match sirf shuru check karta hai, fullmatch poora string. Validation ke liye fullmatch ya ^...$ lagao.
+> TRAP: `re.match` sirf shuru se check karta hai. Validation ke liye `fullmatch` ya `^...$`.
 
 ## 4.6 Dates
 
 ```python
-from datetime import datetime, date, timedelta
-
+from datetime import datetime, timedelta
 now = datetime.now()
-print(now.strftime("%Y-%m-%d %H:%M"))      # format
-print(datetime.strptime("2026-01-15", "%Y-%m-%d").date())  # parse
-
-today = date.today()
-print(today + timedelta(days=30))          # date math
-print((today - timedelta(days=7)).isoformat())
-
-diff = datetime(2026, 12, 31) - now
-print(diff.days)
+now.strftime("%Y-%m-%d")                        # -> string
+datetime.strptime("2026-01-15", "%Y-%m-%d")     # -> datetime
+today + timedelta(days=30)                      # date math
 ```
 
-- strftime - datetime se string
-- strptime - string se datetime
-- ISO format YYYY-MM-DD - DB aur API ke liye standard
-- Timezone: aware datetime use karo, UTC store karo, local sirf display
+- Store UTC, dikhao local
+- ISO `YYYY-MM-DD` DB aur API ka standard
 
-## 4.7 Practical string tasks (interview mein aate hain)
+## 4.7 Chhote tasks
 
 ```python
-# 1 palindrome
-def is_pal(s):
-    s = s.lower().replace(" ", "")
-    return s == s[::-1]
-
-# 2 word frequency
-from collections import Counter
-print(Counter("the cat and the dog".split()).most_common(2))
-
-# 3 reverse words
-print(" ".join("I love python".split()[::-1]))   # python love I
-
-# 4 title case fix
-print("hello world".title())      # Hello World
-
-# 5 remove extra spaces
-print(" ".join("a   b  c".split()))   # a b c
+s == s[::-1]                                        # palindrome
+" ".join("I love python".split()[::-1])             # python love I
+" ".join("a   b".split())                           # extra spaces
+Counter(text.split()).most_common(3)                # frequency
 ```
 
 ## 4.8 Interview points
 
-> INTERVIEW POINT: str Unicode text hai, bytes raw data - encode/decode se convert. Files mein encoding="utf-8" hamesha, warna Windows par Hindi/Arabic text par error.
+> INTERVIEW POINT: str Unicode text, bytes raw data - encode/decode; files mein utf-8 explicit; match vs fullmatch ka farq validation mein.
 
-> EXPERIENCE POINT: CSV report mein customer name Arabic mein tha aur Windows par mojibake aa raha tha; utf-8 explicitly dene se fix hua, aur json.dump mein ensure_ascii=False.
-
-Q1. String immutable hai to usko modify kaise karte ho?
-A. Naya string banate ho - existing methods naya string return karte hain, in place change nahi hota.
-
-Q2. str vs bytes?
-A. str Unicode text hai, bytes raw data. Network/file se bytes aate hain, encode/decode se convert karte hain.
-
-Q3. split vs join?
-A. split string ko list banata hai, join list ko string. join ki speed better hai loop concatenation se.
-
-Q4. f-string vs format?
-A. f-string faster aur readable, compile time par evaluate hota hai.
-
-Q5. Regex mein greedy vs non-greedy?
-A. .* greedy - jitna mil sake; .*? non-greedy - pehla match par ruk jata hai.
-
-Q6. Validation ke liye regex ya manual code?
-A. Simple rule ke liye regex theek, complex business rule ke liye code readable hota hai. Email ka full validation regex se mat karo - basic shape check karo.
+> EXPERIENCE POINT: CSV report mein Arabic naam mojibake aa raha tha - utf-8 explicitly dene aur json.dump mein ensure_ascii=False se fix hua.

@@ -73,7 +73,7 @@ Interview mein 3 cheezein sabse zyada poochi jati hain: batao apne baare mein, t
 
 ## C.11 Mock 30 minute
 
-- Min 0-5: Appendix A ka overview bolo
+- Min 0-5: Chapter 15 revision sheet bolo
 - Min 5-10: Python core ke 5 question bina dekhe
 - Min 10-15: ch7 ka ek pandas task zubaani explain
 - Min 15-20: Story 3 (SQL regression)

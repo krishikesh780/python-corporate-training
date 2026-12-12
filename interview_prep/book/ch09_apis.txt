@@ -1,83 +1,61 @@
 # Chapter 9 - APIs aur Backend
 
-Backend role ke liye ye chapter sabse important hai. Weekend project ho to FastAPI ka /chat endpoint chala kar dikhao.
-
-## 9.1 HTTP basics
-
-- Client request bhejta hai, server response deta hai
-- Request = method + URL + headers + body
-- Response = status code + headers + body (usually JSON)
+## 9.1 HTTP methods
 
 | Method | Kaam | Idempotent |
 |---|---|---|
 | GET | read | haan |
 | POST | create | nahi |
-| PUT | full replace | haan |
-| PATCH | partial update | nahi |
+| PUT / PATCH | replace / partial | haan / nahi |
 | DELETE | remove | haan |
+
+## 9.2 Status codes
 
 | Code | Matlab |
 |---|---|
-| 200 | OK |
-| 201 | Created |
-| 204 | No content |
-| 400 | Bad request |
-| 401 | Unauthenticated |
-| 403 | Forbidden |
-| 404 | Not found |
-| 409 | Conflict |
-| 422 | Validation failed |
-| 429 | Too many requests |
-| 500 | Server error |
+| 200 / 201 | ok / created |
+| 400 | bad request |
+| 401 | login chahiye |
+| 403 | permission nahi |
+| 404 | not found |
+| 422 | validation failed |
+| 429 | too many requests |
+| 500 | server error |
 
-> TRAP: 401 vs 403 confuse karna. 401 = "tum kaun ho, login karo", 403 = "tum ho lekin permission nahi".
+> TRAP: 401 vs 403. 401 = "tum kaun ho", 403 = "tum ho lekin allowed nahi".
 
-## 9.2 REST naming
+## 9.3 REST naming
 
-- Noun use karo, verb nahi: /customers, /policies
-- Plural, lowercase, hyphen: /claim-status
-- Nested limited: /customers/12/policies
-- Action ke liye POST /policies/12/cancel (exception)
-- Filter query se: /customers?city=Surat&limit=10
+- Noun URL, plural: `/customers`, `/customers/12/policies`
+- Action method se: GET read, POST create
+- Filter query se: `/customers?city=Surat&limit=10`
 
-## 9.3 FastAPI basics
+## 9.4 FastAPI
 
 ```python
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-app = FastAPI(title="Insurance API")
+app = FastAPI()
 
-class CustomerIn(BaseModel):
-    name: str
-    age: int
+class ChatIn(BaseModel):
+    message: str
 
-class CustomerOut(BaseModel):
-    id: int
-    name: str
-    age: int
+@app.post("/chat")
+def chat(body: ChatIn):
+    return {"reply": ask(body.message)}
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
-
-@app.get("/customers/{customer_id}")
-def get_customer(customer_id: int):
-    if customer_id != 1:
-        raise HTTPException(status_code=404, detail="customer not found")
-    return {"id": 1, "name": "Rishi"}
-
-@app.post("/customers", response_model=CustomerOut, status_code=201)
-def create_customer(body: CustomerIn):
-    return {"id": 1, "name": body.name, "age": body.age}
+@app.get("/customers/{cid}")
+def get_customer(cid: int):
+    if cid != 1:
+        raise HTTPException(404, "not found")
+    return {"id": 1}
 ```
 
-- Path param - /customers/{id} - type annotation se convert + validate
-- Query param - ?limit=10 - function argument
-- Body - Pydantic model, JSON se auto parse
-- /docs par Swagger UI free milta hai
+- Path param `{id}`, query `?limit=10`, body = Pydantic model
+- `/docs` par Swagger UI free - tester bina setup test karta hai
 
-## 9.4 Pydantic validation
+## 9.5 Pydantic validation
 
 ```python
 from pydantic import BaseModel, Field, field_validator
@@ -88,120 +66,79 @@ class ChatIn(BaseModel):
 
     @field_validator("lang")
     @classmethod
-    def check_lang(cls, v):
+    def check(cls, v):
         if v not in {"en", "ar", "hi"}:
             raise ValueError("unsupported lang")
         return v
 ```
 
-- Invalid body par 422 aur clear error list - apna validation code likhne ki zaroorat nahi
-- response_model output ko filter karta hai (password leak nahi hota)
+> SAY THIS: "Pydantic body validate karta hai - galat input 422 par ruk jata hai, handler mein sirf valid data aata hai."
 
-> SAY THIS: "Pydantic model body ko validate karta hai, isliye galat input 422 par ruk jata hai aur mere handler mein sirf valid data aata hai."
-
-## 9.5 Async - kab use karna
+## 9.6 async
 
 ```python
-import httpx
-
 @app.post("/chat")
 async def chat(body: ChatIn):
-    async with httpx.AsyncClient(timeout=20) as client:
-        r = await client.post(LLM_URL, json={"message": body.message})
+    async with httpx.AsyncClient(timeout=20) as c:
+        r = await c.post(LLM_URL, json={"message": body.message})
     return {"reply": r.json()["reply"]}
 ```
 
-- def - threadpool mein chalta hai, blocking code ke liye theek
-- async def - event loop, I/O wait (DB, HTTP call) ke liye best
-- async ke andar blocking call (time.sleep, requests) mat karo - poora server ruk jata hai
+- `async def` = I/O bound (DB, HTTP) ke liye
+- CPU heavy kaam ke liye nahi
 
-> TRAP: async endpoint ke andar requests.get() ya time.sleep(). Event loop block hota hai. httpx.AsyncClient ya asyncio.sleep use karo.
+> TRAP: async endpoint ke andar `requests.get` ya `time.sleep` - event loop block ho jata hai.
 
-## 9.6 Error handling aur middleware
-
-```python
-from fastapi import Request
-from fastapi.responses import JSONResponse
-
-@app.exception_handler(ValueError)
-def value_error_handler(request: Request, exc: ValueError):
-    return JSONResponse(status_code=400, content={"detail": str(exc)})
-
-@app.middleware("http")
-async def add_request_id(request: Request, call_next):
-    response = await call_next(request)
-    response.headers["X-Request-Id"] = "req-123"
-    return response
-```
-
-- Global handler se consistent error shape
-- Middleware se logging, timing, request id
-
-## 9.7 Dependencies aur auth
+## 9.7 Auth aur dependency
 
 ```python
-from fastapi import Depends, Header
-
-def verify_token(x_api_key: str = Header(default="")):
-    if x_api_key != "secret":
-        raise HTTPException(status_code=401, detail="bad key")
+def verify(x_api_key: str = Header(default="")):
+    if x_api_key != os.getenv("API_KEY"):
+        raise HTTPException(401, "bad key")
 
 @app.post("/jobs/run")
-def run_job(_: None = Depends(verify_token)):
+def run(_: None = Depends(verify)):
     return {"started": True}
 ```
 
-- Depends - shared logic inject, test mein override kar sakte ho
-- API key - server to server, scheduler ke liye simple
-- JWT - user login, stateless token with claims
-- OAuth - third party login (Google)
-
 | Method | Kab |
 |---|---|
-| API key | internal service, cron job |
-| JWT | user session, mobile app |
-| OAuth2 | "Sign in with Google" |
-| Basic auth | legacy, avoid |
+| API key | server-to-server, cron |
+| JWT | user session, mobile |
+| OAuth | third party login |
 
-## 9.8 CORS
+## 9.8 CORS + error handling
 
 ```python
-from fastapi.middleware.cors import CORSMiddleware
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"],
+                   allow_methods=["*"], allow_headers=["*"])
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+@app.exception_handler(ValueError)
+def handle(request, exc):
+    return JSONResponse(400, {"detail": str(exc)})
 ```
 
-- Browser frontend dusre origin se call kare to zaroori
-- allow_origins=["*"] production mein mat rakho, specific domain do
+- CORS sirf browser frontend ke liye, `*` production mein nahi
+- Global handler se consistent error shape
 
 ## 9.9 Flask - comparison
 
 ```python
 from flask import Flask, request, jsonify
-
 app = Flask(__name__)
 
 @app.route("/chat", methods=["POST"])
 def chat():
-    body = request.get_json(force=True)
-    msg = body.get("message", "")
-    return jsonify({"reply": f"echo {msg}"}), 200
+    return jsonify({"reply": request.get_json()["message"]})
 ```
 
 | | FastAPI | Flask |
 |---|---|---|
-| Validation | Pydantic built-in | manual |
-| Docs | auto Swagger | nahi |
+| Validation | Pydantic | manual |
+| Docs | auto | nahi |
 | Async | native | limited |
-| Learning | thoda zyada | bahut simple |
-| Use | new APIs | small apps, legacy |
 
-## 9.10 Docker
+## 9.10 Docker + deploy
 
 ```dockerfile
 FROM python:3.12-slim
@@ -209,64 +146,27 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-EXPOSE 8000
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
 ```bat
 docker build -t chat-api .
-docker run -p 8000:8000 -e DEEPSEEK_API_KEY=... chat-api
+gcloud run deploy chat-api --source . --region asia-south1
 ```
 
-- .dockerignore mein .env, .venv, __pycache__
-- Env var se secret do, image mein bake mat karo
+- `.dockerignore` mein `.env`, `.venv`, `__pycache__`
+- Secret env var se, image mein bake nahi
 
-## 9.11 Cloud Run deploy
+## 9.11 Production checklist
 
-```bat
-gcloud run deploy chat-api --source . --region asia-south1 --allow-unauthenticated
-```
+- Har external call par timeout
+- 429/5xx par retry with backoff
+- Log mein request id, latency, status
+- `/health` endpoint
+- Stack trace user ko kabhi nahi
 
-- Container se HTTPS URL, scale to zero
-- Env vars console ya --set-env-vars se
-- Cold start ka dhyan rakho, min instances set kar sakte ho
+## 9.12 Interview points
 
-## 9.12 Production checklist
-
-- Timeout har external call par
-- Retry with backoff - 429/5xx par
-- Log request id, latency, status
-- Key .env mein, .gitignore mein
-- Health endpoint /health
-- Rate limit public endpoint par
-- Response mein internal error/stack trace mat bhejo
-
-## 9.13 Interview points
-
-> INTERVIEW POINT: Pydantic body validate karta hai - galat input 422 par ruk jata hai, handler mein sirf valid data aata hai. async def sirf I/O ke liye, wrapper ke andar blocking call mat karo.
+> INTERVIEW POINT: Pydantic validation 422 free deta hai; async sirf I/O ke liye; 401 vs 403, path vs query vs body - ye teen farq pakka aate hain.
 
 > EXPERIENCE POINT: /chat endpoint FastAPI mein banaya - Pydantic body, timeout wala httpx client, aur /docs se tester bina Postman test karta hai.
-
-Q1. REST kya hai?
-A. HTTP methods + resource URLs ka convention - noun URLs, method se action, status code se result.
-
-Q2. GET vs POST?
-A. GET read, idempotent, URL mein params; POST create/action, body mein data, idempotent nahi.
-
-Q3. FastAPI vs Flask?
-A. FastAPI mein Pydantic validation, async, auto docs; Flask simpler aur purane ecosystem mein common.
-
-Q4. Path vs query vs body param?
-A. Path - resource identify, query - filter/optional, body - object data (POST/PUT).
-
-Q5. async def kab?
-A. I/O bound kaam ke liye - DB call, HTTP call. CPU heavy kaam ke liye nahi.
-
-Q6. API secure kaise karoge?
-A. HTTPS, token/JWT auth, input validation, rate limit, key rotation, minimum permission.
-
-Q7. 500 error aaye to kya dekhoge?
-A. Server logs + request id, stack trace, downstream call timeout, DB connection.
-
-Q8. API versioning?
-A. URL mein /v1 ya header se, purana version kuch time parallel chalao.

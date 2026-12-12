@@ -1,318 +1,133 @@
 # Chapter 5 - Object Oriented Python
 
-OOP woh chapter hai jahan "aata hai" aur "samajhta hai" ka farq dikhta hai. Har concept ke saath apne insurance project ka example do.
-
 ## 5.1 Class aur object
-
-- Class = blueprint, object = us blueprint se bana instance
-- __init__ = initialiser, object banate waqt chalta hai
-- self = current instance, Python khud pass karta hai
 
 ```python
 class Customer:
-    company = "ABC Insurance"      # class attribute - sab share karte hain
+    company = "ABC"           # class attribute - shared
 
     def __init__(self, name, age):
-        self.name = name           # instance attribute
+        self.name = name      # instance attribute
         self.age = age
 
     def describe(self):
         return f"{self.name}, {self.age}"
-
-c1 = Customer("Rishi", 28)
-c2 = Customer("Amit", 35)
-print(c1.describe(), "|", c1.company)
 ```
 
-> TRAP: __init__ ko constructor bolna. __new__ object banata hai, __init__ usko initialise karta hai. Interview mein ye distinction achha lagta hai.
+- `self` = current instance, Python khud pass karta hai
+- `__init__` initialise karta hai; object `__new__` banata hai
 
-## 5.2 Class attribute vs instance attribute
+## 5.2 Four pillars - ek ek line
 
-- Class attribute sab instances ke liye ek hi - mutable class attribute share hota hai
-- Instance attribute object ke andar
-
-```python
-class Counter:
-    total = 0                       # shared
-
-    def __init__(self):
-        self.mine = 0               # per object
-
-    def bump(self):
-        Counter.total += 1
-        self.mine += 1
-
-a, b = Counter(), Counter()
-a.bump()
-print(a.mine, b.mine)               # 1 0
-print(Counter.total)                # 1
-```
-
-## 5.3 Four pillars
-
-### Encapsulation
-- Data aur method ko ek unit mein band karna
-- _attr = internal convention, __attr = name mangling (bahar se seedha access nahi)
+| Pillar | Matlab | Trick |
+|---|---|---|
+| Encapsulation | data + method ek unit | `_x` convention, `__x` mangling |
+| Inheritance | parent se behaviour | `class Child(Parent)` |
+| Polymorphism | same method, alag behaviour | override |
+| Abstraction | sirf contract | `ABC` + `@abstractmethod` |
 
 ```python
 class Account:
-    def __init__(self, balance):
-        self.__balance = balance       # private
+    def __init__(self, bal):
+        self.__bal = bal          # private
 
     @property
-    def balance(self):
-        return self.__balance
+    def bal(self):
+        return self.__bal
 
-    def deposit(self, amount):
-        if amount <= 0:
-            raise ValueError("amount positive hona chahiye")
-        self.__balance += amount
-
-acc = Account(1000)
-acc.deposit(500)
-print(acc.balance)      # 1500 - getter
-# acc.__balance         # AttributeError - bahar se nahi
+    def deposit(self, amt):
+        if amt <= 0:
+            raise ValueError("amount must be positive")
+        self.__bal += amt
 ```
 
-### Inheritance
-- Child parent ke attributes/methods paata hai
-- super() se parent ka __init__ call karo
+## 5.3 Inheritance aur MRO
 
 ```python
 class Person:
     def __init__(self, name):
         self.name = name
 
-    def greet(self):
-        return f"Hi {self.name}"
-
 class Employee(Person):
     def __init__(self, name, emp_id):
-        super().__init__(name)
+        super().__init__(name)     # MRO mein agla
         self.emp_id = emp_id
-
-    def greet(self):                       # override
-        return f"Hi {self.name} ({self.emp_id})"
-
-print(Employee("Rishi", "E1").greet())
 ```
 
-### Polymorphism
-- Same method naam, alag behaviour
+- MRO: `D -> B -> C -> A -> object`
+- Diamond problem C3 linearisation se resolve hota hai
+- Multiple inheritance sirf interfaces/ABC ke liye
 
-```python
-class Policy:
-    def premium(self):
-        return 0
-
-class Health(Policy):
-    def premium(self):
-        return 8000
-
-class Motor(Policy):
-    def premium(self):
-        return 5000
-
-for p in [Health(), Motor()]:
-    print(p.premium())        # same call, different result
-```
-
-### Abstraction
-- Base class sirf contract deta hai, implementation force karta hai
-
-```python
-from abc import ABC, abstractmethod
-
-class BasePolicy(ABC):
-    @abstractmethod
-    def premium(self):
-        ...
-
-class Health(BasePolicy):
-    def premium(self):
-        return 8000
-
-# p = BasePolicy()   # TypeError - abstract instantiate nahi hota
-```
-
-## 5.4 MRO - Method Resolution Order
-
-- Method dhundhne ka order: Child -> Parent -> object
-- C3 linearisation, diamond problem solve karta hai
-- super() literally "parent" nahi, MRO mein agla class hai
-
-```python
-class A:
-    def who(self): return "A"
-
-class B(A):
-    def who(self): return "B"
-
-class C(A):
-    def who(self): return "C"
-
-class D(B, C):
-    pass
-
-print([x.__name__ for x in D.__mro__])   # D B C A object
-print(D().who())                          # B
-```
-
-> TRAP: multiple inheritance ka overuse. Interview mein bolo - "maine sirf interfaces/ABC ke liye multiple inheritance use kiya, state share karne ke liye composition prefer karta hoon."
-
-## 5.5 Method types
+## 5.4 Method types
 
 ```python
 class Employee:
-    raise_pct = 10
-
-    def __init__(self, name, salary):
-        self.name = name
-        self.salary = salary
-
-    def monthly(self):                     # instance method
-        return self.salary / 12
+    def monthly(self): ...          # instance method
 
     @classmethod
-    def from_string(cls, text):            # alternative constructor
-        name, salary = text.split(",")
-        return cls(name, int(salary))
+    def from_text(cls, text):       # factory, cls milta hai
+        name, sal = text.split(",")
+        return cls(name, int(sal))
 
     @staticmethod
-    def is_valid_salary(v):                # utility, no self/cls
+    def valid_salary(v):            # utility, self/cls nahi
         return v > 0
 ```
 
-- classmethod - cls milta hai, factory method ke liye
-- staticmethod - kuch nahi milta, pure utility
-- property - method ko attribute ki tarah
+- `@property` = attribute jaisa access + validation
+- `@classmethod` = alternative constructor
 
-## 5.6 Dunder methods
+## 5.5 Dunder
 
 ```python
 class Money:
-    def __init__(self, amount):
-        self.amount = amount
-
-    def __str__(self):                     # print ke liye
-        return f"Rs {self.amount}"
-
-    def __repr__(self):                    # debug ke liye
-        return f"Money({self.amount})"
-
-    def __eq__(self, other):
-        return self.amount == other.amount
-
-    def __add__(self, other):
-        return Money(self.amount + other.amount)
-
-    def __len__(self):
-        return len(str(self.amount))
-
-print(Money(5) + Money(7))                 # Rs 12
-print(Money(5) == Money(5))                # True
+    def __init__(self, a): self.a = a
+    def __str__(self):  return f"Rs {self.a}"     # print
+    def __repr__(self): return f"Money({self.a})" # debug
+    def __eq__(self, o): return self.a == o.a
+    def __add__(self, o): return Money(self.a + o.a)
 ```
 
-- __str__ end user, __repr__ developer
-- __eq__ define karne par __hash__ bhi soch lo (dict key banega to)
+- `__str__` user ke liye, `__repr__` developer ke liye
+- `__eq__` par `__hash__` ka dhyan rakho
 
-## 5.7 Context manager
+## 5.6 Context manager + dataclass
 
 ```python
 class Timer:
     def __enter__(self):
-        import time
-        self.start = time.time()
-        return self
-
-    def __exit__(self, exc_type, exc, tb):
-        print("elapsed", time.time() - self.start)
-        return False        # False - exception propagate karo
-
-with Timer():
-    sum(range(100000))
-```
-
-## 5.8 Dataclass
-
-```python
-from dataclasses import dataclass, field
+        self.t = time.time(); return self
+    def __exit__(self, *exc):
+        print(time.time() - self.t)
+        return False        # exception propagate
 
 @dataclass
 class Customer:
     name: str
     age: int
     tags: list = field(default_factory=list)
-
-c = Customer("Rishi", 28)
-print(c)                  # auto __repr__
-print(c == Customer("Rishi", 28))   # auto __eq__ True
 ```
 
-- Boilerplate __init__, __repr__, __eq__ free
-- default_factory mutable default ke bug se bachata hai
-
-## 5.9 Composition vs inheritance
+## 5.7 Composition vs inheritance
 
 - is-a -> inheritance (Manager is an Employee)
-- has-a -> composition (Manager has a list of Customers)
+- has-a -> composition (Manager has customers)
 
 ```python
 class CustomerManager:
     def __init__(self):
-        self.customers = []            # has-a
+        self.customers = []           # has-a
 
-    def add(self, customer):
-        if any(c.customer_id == customer.customer_id for c in self.customers):
+    def add(self, c):
+        if any(x.customer_id == c.customer_id for x in self.customers):
             raise ValueError("duplicate id")
-        self.customers.append(customer)
-
-    def find(self, customer_id):
-        return next((c for c in self.customers if c.customer_id == customer_id), None)
+        self.customers.append(c)
 ```
 
-> SAY THIS: "Maine Customer ko sirf data aur validation rakha, Manager ko CRUD diya - encapsulation plus composition. ABC se base policy banayi taaki har policy type premium() implement kare."
+> SAY THIS: "Customer mein sirf data aur validation rakha, Manager mein CRUD - encapsulation plus composition. ABC se base policy banayi taaki har policy premium() implement kare."
 
-## 5.10 SOLID - short version
+## 5.8 Interview points
 
-- S - ek class ka ek kaam (Customer data, Manager CRUD)
-- O - naya behaviour add karo purana code chhede bina (naya Policy subclass)
-- L - child parent ki jagah chal jaye (same contract)
-- I - chhoti specific interfaces, badi god-interface nahi
-- D - concrete class par depend mat karo, abstraction par karo
+> INTERVIEW POINT: is-a inheritance, has-a composition - composition default; MRO method lookup order deta hai aur super() usi order mein agla class call karta hai.
 
-## 5.11 Interview points
-
-> INTERVIEW POINT: is-a -> inheritance, has-a -> composition. Composition default rakho. MRO method lookup order deta hai, super() usi MRO mein agla class call karta hai.
-
-> EXPERIENCE POINT: Insurance project mein Customer sirf data+validation rakha aur Manager ne CRUD kiya. Naya policy type add karne par sirf ek subclass likhna pada, Manager chhedna nahi pada.
-
-Q1. Class vs object?
-A. Class blueprint hai, object uska instance. Ek class se kai objects.
-
-Q2. self kya hai?
-A. Current instance ka reference, method call par Python automatically pass karta hai.
-
-Q3. __init__ vs __new__?
-A. __new__ instance banata hai, __init__ usko initialise karta hai.
-
-Q4. Inheritance vs composition?
-A. is-a vs has-a. Composition less coupling deta hai, isliye default choice.
-
-Q5. @classmethod vs @staticmethod?
-A. classmethod ko cls milta hai (factory method), staticmethod ko kuch nahi (utility).
-
-Q6. @property kyun?
-A. Attribute jaisa access, andar validation/computed value; setter se invalid value block.
-
-Q7. ABC kya karta hai?
-A. Abstract method wali class instantiate nahi hoti, subclass ko implement karna padta hai.
-
-Q8. __str__ vs __repr__?
-A. __str__ user ke liye readable, __repr__ developer ke liye unambiguous.
-
-Q9. Method overriding vs overloading?
-A. Overriding - child same naam se parent ko replace karta hai. Overloading Python mein default args/*args se hota hai.
-
-Q10. Kab inheritance nahi use karna chahiye?
-A. Sirf code reuse ke liye. Agar "is-a" relation nahi hai to composition ya helper function behtar hai.
+> EXPERIENCE POINT: insurance project mein naya policy type add karne par sirf ek subclass likhna pada - Manager aur validation chhedne nahi pade.
