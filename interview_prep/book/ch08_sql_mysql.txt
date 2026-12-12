@@ -232,9 +232,8 @@ except Exception:
 
 - EXPLAIN se plan dekho (full scan ya index)
 - WHERE/JOIN column par index
-- SELECT * hatao, sirf needed column
-- Partition/filter add karo
-- Subquery ki jagah join ya CTE, aur bade table ko chhota pehle filter karo
+- SELECT * hatao, sirf needed column, aur partition filter lagao
+- Subquery ki jagah join ya CTE, bade table ko chhota pehle filter karo
 
 ## 8.14 Interview points
 

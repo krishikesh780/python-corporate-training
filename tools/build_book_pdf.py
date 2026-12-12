@@ -210,12 +210,12 @@ LABELS = {
 
 
 def make_styles() -> dict[str, ParagraphStyle]:
-    body = dict(fontName="Helvetica", fontSize=10.4, leading=15.6, textColor=BODY_INK)
+    body = dict(fontName="Helvetica", fontSize=10.4, leading=14.8, textColor=BODY_INK)
     return {
-        "body": ParagraphStyle("Body", alignment=TA_JUSTIFY, spaceAfter=5.5, **body),
+        "body": ParagraphStyle("Body", alignment=TA_JUSTIFY, spaceAfter=4.8, **body),
         "bullet": ParagraphStyle(
             "Bullet", alignment=TA_LEFT, leftIndent=15, bulletIndent=3,
-            spaceAfter=3.2, **body,
+            spaceAfter=2.6, **body,
         ),
         "subbullet": ParagraphStyle(
             "SubBullet", alignment=TA_LEFT, leftIndent=29, bulletIndent=16,
@@ -596,6 +596,12 @@ def chapter_body(title: str) -> str:
     ).strip()
 
 
+def trim_trailing_space(story: list) -> None:
+    """Chapter break se pehle trailing spacers hatao, warna blank page banta hai."""
+    while story and isinstance(story[-1], Spacer):
+        story.pop()
+
+
 def build_story(styles: dict, entries: list[tuple[int, str, int]]) -> list:
     story: list = []
 
@@ -647,6 +653,7 @@ def build_story(styles: dict, entries: list[tuple[int, str, int]]) -> list:
         for kind, payload in parse_file(path):
             if kind == "h1":
                 title = str(payload)
+                trim_trailing_space(story)
                 story.append(PageBreak())
                 story.append(
                     ChapterRule(chapter_kicker(title), chapter_body(title), styles)

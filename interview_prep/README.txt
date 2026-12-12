@@ -11,7 +11,7 @@ Order if time low:
   Add week6 INTERVIEW.txt for AI roles
 
 BOOK
-  Python_Interview_Book.pdf = printed book, 90 pages
+  Python_Interview_Book.pdf = printed book, 85 pages
      cover + contents index (page numbers) + 15 chapters + 3 appendices
      boxes: TRAP | SAY THIS | INTERVIEW POINT | EXPERIENCE POINT
   BOOK.txt = short text version (12 chapters, quick read)
